@@ -21,6 +21,13 @@ public interface KnowledgeBaseRepository extends JpaRepository<KnowledgeBase, Lo
 
     Optional<KnowledgeBase> findByIdAndCreatorId(Long id, Long creatorId);
 
+    long countByCreatorId(Long creatorId);
+
+    @Query("select k.indexStatus, count(k) from KnowledgeBase k where k.creatorId = ?1 group by k.indexStatus")
+    List<Object[]> countGroupByIndexStatus(Long creatorId);
+
+    List<KnowledgeBase> findTop5ByCreatorIdOrderByUpdatedAtDesc(Long creatorId);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select k from KnowledgeBase k where k.id = ?1")
     Optional<KnowledgeBase> findByIdForUpdate(Long id);

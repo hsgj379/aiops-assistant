@@ -24,7 +24,19 @@ aiops-assistant/
 │           ├── application-local.yml      # 本地开发：全部 127.0.0.1
 │           ├── application-docker.yml     # 容器内运行：Compose 服务名
 │           └── sql/                       # 全量 schema.sql + 可重复 V4 RAG 迁移
-├── aiops-web/             # Vue 3 + Vite 前端（待开发）
+├── aiops-web/             # Vue 3 + Vite + TypeScript 前端（第五阶段已完成）
+│   ├── package.json
+│   ├── vite.config.ts     # dev:5173，proxy /api -> 后端 8080
+│   ├── .env.example       # 前端环境变量模板（无密钥）
+│   └── src/
+│       ├── api/           # Axios 统一封装 + 各业务接口模块
+│       ├── components/    # MarkdownPreview / IndexStatusTag / KnowledgeFormDialog
+│       ├── layouts/       # MainLayout（深色侧边栏 + 顶栏健康状态）
+│       ├── router/        # 路由表 + 登录态守卫
+│       ├── stores/        # Pinia auth store（登录/恢复/退出）
+│       ├── types/         # 后端 DTO 的 TypeScript 类型镜像
+│       ├── utils/         # token 持久化（localStorage，不存密码）
+│       └── views/         # auth / dashboard / knowledge / search / ai / alerts / history / user / error
 ├── aiops-mcp/             # Python MCP Server（待开发）
 ├── docker-data/           # Docker Compose 数据卷（已 gitignore）
 ├── deploy/                # 部署相关
@@ -46,7 +58,7 @@ aiops-assistant/
 | 消息队列 | RabbitMQ 3.13 | Docker 运行，management 插件，独立 aiops 用户，仅绑定 127.0.0.1 |
 | 向量库 | Qdrant 1.12.4 | Docker REST API，`aiops_knowledge_v1`，1024 维 Cosine |
 | LLM | 阿里云百炼 DashScope | Qwen Chat + text-embedding-v4，OpenAI 兼容 API |
-| 前端 | Vue 3 + Vite | 待开发 |
+| 前端 | Vue 3 + Vite + TypeScript + Element Plus + Pinia + Axios + markdown-it + ECharts | 第五阶段已完成，dev 端口 5173，构建通过 |
 | MCP | Python 3.14 + mcp 2.3.0 | 待开发 |
 
 ## 本地开发启动步骤
@@ -73,7 +85,7 @@ FLUSH PRIVILEGES;
 导入完整表结构（当前为 10 张表）：
 
 ```powershell
-cd G:\projects\code\aiops-assistant
+cd <项目根目录>
 mysql -u aiops -p aiops_assistant < aiops-server/src/main/resources/sql/schema.sql
 
 # 校验
@@ -87,7 +99,7 @@ mysql -u aiops -p -e "USE aiops_assistant; SHOW TABLES;"
 要求：Docker Desktop 已运行、WSL2 已启用。密码必须通过环境变量提供，仓库内没有默认弱口令。
 
 ```powershell
-cd G:\projects\code\aiops-assistant
+cd <项目根目录>
 
 # 方式 A：使用 .env（推荐，一次性配置）
 Copy-Item .env.example .env      # 然后编辑 .env 填写 RABBITMQ_PASSWORD
@@ -135,7 +147,7 @@ $env:QDRANT_COLLECTION = "aiops_knowledge_v1"
 ### 4. 启动后端（默认 local Profile）
 
 ```powershell
-cd G:\projects\code\aiops-assistant\aiops-server
+cd <项目根目录>\aiops-server
 mvn spring-boot:run
 ```
 
@@ -155,6 +167,58 @@ curl.exe http://127.0.0.1:8080/api/health
 curl.exe http://127.0.0.1:8080/actuator/health
 # 仅返回 {"status":"UP"}，不包含详情与环境信息
 ```
+
+### 6. 启动前端（第五阶段）
+
+前端与后端分离启动，开发环境通过 Vite Proxy 把 `/api` 转发到后端 `8080`，无需处理 CORS。
+
+```powershell
+cd <项目根目录>\aiops-web
+
+# 首次安装依赖（Node 22 已验证）
+npm install
+
+# 复制环境变量模板并按需修改（模板无任何密钥）
+Copy-Item .env.example .env.local
+
+# 开发模式
+npm run dev
+# 默认访问 http://127.0.0.1:5173
+
+# 生产构建（先跑 vue-tsc --noEmit 类型检查，再 vite build）
+npm run build
+```
+
+> 前端不保存任何密码；JWT 仅存于浏览器 `localStorage`（键 `aiops_token`），请求头走 `Authorization: Bearer <token>`。百炼 API Key、Qdrant 地址等服务端秘密只存在于后端，前端不可见。
+
+#### 前端环境变量
+
+| 变量 | 默认值 | 说明 |
+|---|---|---|
+| `VITE_BACKEND_URL` | `http://127.0.0.1:8080` | Vite dev 代理目标；生产部署时改为后端实际地址 |
+
+#### 前端功能模块（均接入真实后端，无 Mock）
+
+| 菜单 | 页面能力 | 真实接口 | 状态 |
+|---|---|---|---|
+| 登录 / 注册 | 表单校验、JWT 保存、后端错误直显、已登录自动跳工作台 | `POST /api/auth/register`、`POST /api/auth/login` | 已完成 |
+| 工作台 | 当前用户、知识库数、索引状态环形图（ECharts）、最近知识库表 | `GET /api/auth/me`、`GET /api/dashboard/stats` | 已完成 |
+| 故障告警 | 功能规划页 | — | 后端无接口，未伪造数据 |
+| AI 智能诊断 | 普通对话 + RAG 增强开关，展示 `ragUsed`/`ragDegraded`/`sources`，区分无命中与降级 | `POST /api/ai/chat` | 已完成 |
+| 故障诊断 | 结构化结果卡片：摘要/严重度/置信度/可能原因/排查步骤/处理建议/证据/来源 | `POST /api/ai/diagnose` | 已完成 |
+| 知识库管理 | 列表/新建/编辑/删除/分页/加载与空状态/删除二次确认 | `/api/kb` 系列 | 已完成 |
+| 知识库详情 | Markdown 分屏编辑预览、字数统计、保存/清空正文、索引任务轮询至终态、手动重索引、真实分块表 | `/api/kb/{id}`、`/content`、`/index`、`/index-status`、`/chunks` | 已完成 |
+| RAG 知识检索 | 知识库多选、TopK（受后端上限约束）、真实 sources 展示与完整分块查看 | `POST /api/kb/search` | 已完成 |
+| 诊断历史 | 功能规划页 | — | 后端无历史接口，未伪造数据 |
+| 个人中心 | 用户信息（用户名/角色/状态/最后登录）、退出登录 | `GET /api/auth/me` | 已完成 |
+
+#### 前端安全要点
+
+- 所有请求经统一 Axios 实例：401 自动清 token 并跳登录，403/404/500 分别提示，网络异常给默认提示，不吞掉错误展示成功。
+- 路由守卫拦截未登录访问受保护页（带 `redirect` 回跳）；页面刷新后用 token 调 `/api/auth/me` 恢复登录态。
+- Markdown 渲染使用 `markdown-it` 且 `html: false`，不解析用户输入 HTML，防止 XSS。
+- 不绕过后端权限：越权访问由后端统一返回 404，前端如实展示后端错误。
+- 索引状态来自真实任务轮询，不用固定延迟模拟完成；分块内容只来自 `/api/kb/{id}/chunks`。
 
 ## Profile 切换说明
 
@@ -281,6 +345,11 @@ Markdown 保存（MySQL 事务）
 
 | 方法与路径 | 说明 |
 |---|---|
+| `POST /api/auth/register` | 用户注册 |
+| `POST /api/auth/login` | 登录，返回 JWT 与用户信息 |
+| `GET /api/auth/me` | 当前登录用户信息（用于刷新恢复登录态） |
+| `GET /api/dashboard/stats` | 工作台统计：知识库数、索引状态分布、最近知识库（第五阶段新增，按登录用户隔离） |
+| `GET /api/health` | 应用存活检查（无需认证） |
 | `POST /api/kb` | 创建私有知识库并自动触发索引 |
 | `GET /api/kb` | 本人知识库分页列表 |
 | `GET /api/kb/{id}` | 知识库详情 |
@@ -319,7 +388,8 @@ RAG 请求示例（Token 只通过 `Authorization: Bearer <JWT>` 传递）：
 - 用户身份只来自 JWT Authentication；不存在与越权统一返回 404。
 - 用户输入、日志、指标、告警与知识正文均被 Prompt 标记为不可信数据，不能覆盖系统规则或伪造来源。
 - 后端不执行 Markdown；围栏代码外的原始 HTML 会转义，`javascript:` 链接被阻断。
-- 单元测试：`cd aiops-server; mvn clean test`；打包：`mvn clean package`。2026-11-30 最终 clean package：10 个测试类、65 项测试全部通过。
+- 单元测试：`cd aiops-server; mvn clean verify`；打包：`mvn clean package`。2026-11-30 第五阶段 clean verify：11 个测试类、67 项测试全部通过（含第五阶段新增的 DashboardServiceImplTest 2 项）。
+- 前端构建：`cd aiops-web; npm run build` 通过（`vue-tsc --noEmit` 类型检查 + `vite build`，2348 模块转换成功）。
 - 已在 JDK 1.8.0_481 + Spring Boot 2.7.18 下以 `ddl-auto=validate` 启动最终 Jar，真实 MySQL 迁移与任务/分块记录核验通过。
 - 已真实调用 `text-embedding-v4`（1024 维）与 `qwen-plus`，验证自动索引、Qdrant 写入/搜索、可追溯 sources、RAG Chat 和 RAG Diagnose；普通 Chat/Diagnose 默认不启用 RAG 的兼容性通过。
 - 已验证两个新账号间详情、更新、正文、分块、索引、删除、搜索及 AI 显式 knowledgeIds 均隔离，跨用户返回 404；Prompt 注入 canary 未被执行，Markdown HTML/javascript 链接净化通过。
@@ -349,6 +419,6 @@ RAG 请求示例（Token 只通过 `Authorization: Bearer <JWT>` 传递）：
 - [x] 阶段 3 — 用户注册 / 登录 / JWT 身份认证（真实 MySQL 验证通过）
 - [x] 阶段 4A — 阿里云百炼接入：AI 运维问答 + 结构化故障诊断（真实 qwen-plus 调用已验证）
 - [x] 阶段 4B — 私有知识库 + Markdown 分块 + Embedding + Qdrant + RAG Chat/Diagnose（真实百炼、MySQL、Qdrant、故障恢复与双用户验收通过）
-- [ ] 阶段 5 — Vue 3 前端骨架 + 页面
+- [x] 阶段 5 — Vue 3 前端完整开发 + 后端业务集成（真实接口对接、22 项端到端验收通过、无 Mock）
 - [ ] 阶段 6 — Python MCP Server
 - [ ] 阶段 7 — Docker 化后端 + 全链路 Compose + CI/CD
