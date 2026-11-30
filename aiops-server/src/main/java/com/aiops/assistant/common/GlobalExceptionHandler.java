@@ -52,6 +52,12 @@ public class GlobalExceptionHandler {
         return Result.fail(409, ex.getMessage());
     }
 
+    @ExceptionHandler(NotFoundException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    public Result<Void> handleNotFound(NotFoundException ex) {
+        return Result.fail(404, ex.getMessage());
+    }
+
     @ExceptionHandler(DisabledException.class)
     @ResponseStatus(HttpStatus.UNAUTHORIZED)
     public Result<Void> handleDisabled(DisabledException ex) {
@@ -69,6 +75,15 @@ public class GlobalExceptionHandler {
         int status = ex.getStatus();
         if (status >= 500) {
             log.warn("AI 服务异常: status={}, message={}", status, ex.getMessage());
+        }
+        return ResponseEntity.status(status).body(Result.fail(status, ex.getMessage()));
+    }
+
+    @ExceptionHandler(RagException.class)
+    public ResponseEntity<Result<Void>> handleRag(RagException ex) {
+        int status = ex.getStatus();
+        if (status >= 500) {
+            log.warn("RAG 服务异常: status={}, message={}", status, ex.getMessage());
         }
         return ResponseEntity.status(status).body(Result.fail(status, ex.getMessage()));
     }

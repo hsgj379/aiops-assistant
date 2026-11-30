@@ -33,7 +33,7 @@ public class AiController {
     @PostMapping("/chat")
     public Result<AiChatResponse> chat(@Valid @RequestBody AiChatRequest request,
                                        Authentication authentication) {
-        return Result.ok(aiService.chat(request.getQuestion(), currentUserId(authentication)));
+        return Result.ok(aiService.chat(request, currentUserId(authentication)));
     }
 
     @PostMapping("/diagnose")

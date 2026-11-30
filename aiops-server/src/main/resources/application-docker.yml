@@ -25,3 +25,7 @@ spring:
     username: ${RABBITMQ_USER:aiops}
     password: ${RABBITMQ_PASSWORD:}
     virtual-host: ${RABBITMQ_VHOST:/}
+
+aiops:
+  qdrant:
+    url: ${QDRANT_URL:http://qdrant:6333}

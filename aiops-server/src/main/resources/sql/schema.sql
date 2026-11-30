@@ -142,6 +142,7 @@ CREATE TABLE IF NOT EXISTS `tickets` (
 CREATE TABLE IF NOT EXISTS `knowledge_bases` (
     `id`             BIGINT        NOT NULL AUTO_INCREMENT,
     `title`          VARCHAR(256)  NOT NULL,
+    `description`    VARCHAR(1024) DEFAULT NULL COMMENT '知识库描述',
     `category`       VARCHAR(64)   DEFAULT NULL            COMMENT '分类：runbook/postmortem/faq/...',
     `content`        MEDIUMTEXT    NOT NULL                COMMENT '正文（支持 Markdown）',
     `content_type`   VARCHAR(16)   NOT NULL DEFAULT 'MARKDOWN',
@@ -153,6 +154,12 @@ CREATE TABLE IF NOT EXISTS `knowledge_bases` (
     `creator_id`     BIGINT        DEFAULT NULL,
     `is_public`      TINYINT       NOT NULL DEFAULT 1,
     `view_count`     INT           NOT NULL DEFAULT 0,
+    `content_hash`   CHAR(64)      DEFAULT NULL COMMENT '当前 Markdown 的 SHA-256',
+    `indexed_hash`   CHAR(64)      DEFAULT NULL COMMENT '当前可检索修订的内容哈希',
+    `active_revision` BIGINT       NOT NULL DEFAULT 0 COMMENT '当前可检索任务修订号',
+    `index_status`   VARCHAR(16)   NOT NULL DEFAULT 'PENDING' COMMENT 'PENDING/INDEXING/INDEXED/FAILED/DELETING',
+    `index_error`    VARCHAR(512)  DEFAULT NULL COMMENT '最近一次安全错误摘要',
+    `indexed_at`     DATETIME      DEFAULT NULL COMMENT '最近一次成功切换时间',
     `created_at`     DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
     `updated_at`     DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (`id`),
@@ -160,6 +167,7 @@ CREATE TABLE IF NOT EXISTS `knowledge_bases` (
     KEY `idx_embedding_id` (`embedding_id`),
     KEY `idx_embedding_qdrant` (`embedding_qdrant_id`),
     KEY `idx_creator` (`creator_id`),
+    KEY `idx_creator_active` (`creator_id`, `active_revision`),
     CONSTRAINT `fk_knowledge_creator` FOREIGN KEY (`creator_id`) REFERENCES `users` (`id`) ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='知识库表';
 
@@ -212,5 +220,56 @@ CREATE TABLE IF NOT EXISTS `tasks` (
     CONSTRAINT `fk_tasks_creator` FOREIGN KEY (`creator_id`) REFERENCES `users` (`id`) ON DELETE SET NULL ON UPDATE CASCADE,
     CONSTRAINT `fk_tasks_model`   FOREIGN KEY (`model_id`)   REFERENCES `models` (`id`)   ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='AI 任务/后台作业表';
+
+-- ---------------------------------------------------------------------
+-- 9. 知识库分块表（RAG 检索单元）
+--    与 knowledge_bases 一对多；数据库层 ON DELETE CASCADE 只清理 MySQL 行，
+--    Qdrant 侧向量必须由应用在删除/重建时同步清理（vector_status 记录进度：PENDING/DELETING/INDEXED/FAILED）。
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `knowledge_chunks` (
+    `id`              BIGINT       NOT NULL AUTO_INCREMENT,
+    `knowledge_id`    BIGINT       NOT NULL                COMMENT '关联 knowledge_bases.id',
+    `revision`        BIGINT       NOT NULL DEFAULT 0      COMMENT '生成该块的任务修订号',
+    `chunk_index`     INT          NOT NULL                COMMENT '文档内顺序，从 0 开始',
+    `heading`         VARCHAR(256) DEFAULT NULL            COMMENT '所在标题路径',
+    `content`         TEXT         NOT NULL                COMMENT '分块正文',
+    `char_count`      INT          NOT NULL DEFAULT 0      COMMENT '字符数（估算 token 用）',
+    `embedding_model` VARCHAR(64)  DEFAULT NULL            COMMENT '生成向量的模型，如 text-embedding-v4',
+    `vector_id`       CHAR(36)     NOT NULL                COMMENT 'Qdrant point id（UUID）',
+    `vector_status`   VARCHAR(16)  NOT NULL DEFAULT 'PENDING' COMMENT 'PENDING/DELETING/INDEXED/FAILED',
+    `last_error`      VARCHAR(512) DEFAULT NULL COMMENT '最近向量处理错误摘要',
+    `indexed_at`      DATETIME     DEFAULT NULL COMMENT 'Qdrant 写入确认时间',
+    `created_at`      DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `updated_at`      DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_knowledge_revision_chunk` (`knowledge_id`, `revision`, `chunk_index`),
+    UNIQUE KEY `uk_vector_id` (`vector_id`),
+    KEY `idx_vector_status` (`vector_status`),
+    KEY `idx_knowledge_revision_status` (`knowledge_id`, `revision`, `vector_status`),
+    CONSTRAINT `fk_chunk_knowledge` FOREIGN KEY (`knowledge_id`)
+        REFERENCES `knowledge_bases` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='知识库分块（RAG 检索单元）';
+
+-- 10. 可恢复的索引/向量删除任务；无外键是为了知识库删除后仍能完成 Qdrant 清理。
+CREATE TABLE IF NOT EXISTS `knowledge_index_tasks` (
+    `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '任务 ID，同时作为向量修订号',
+    `knowledge_id` BIGINT NOT NULL COMMENT '知识库 ID；刻意无外键，删除后仍保留清理任务',
+    `operation` VARCHAR(16) NOT NULL COMMENT 'INDEX/DELETE',
+    `status` VARCHAR(16) NOT NULL DEFAULT 'PENDING' COMMENT 'PENDING/RUNNING/SUCCESS/FAILED/CANCELLED',
+    `stage` VARCHAR(24) NOT NULL DEFAULT 'CHUNKING' COMMENT 'CHUNKING/EMBEDDING/UPSERTING/CLEANUP/DELETING/DISCARDING/COMPLETED',
+    `content_hash` CHAR(64) DEFAULT NULL,
+    `attempts` INT NOT NULL DEFAULT 0,
+    `max_attempts` INT NOT NULL DEFAULT 3,
+    `error_message` VARCHAR(512) DEFAULT NULL,
+    `next_retry_at` DATETIME DEFAULT NULL,
+    `started_at` DATETIME DEFAULT NULL,
+    `ended_at` DATETIME DEFAULT NULL,
+    `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    KEY `idx_task_status_retry` (`status`, `next_retry_at`),
+    KEY `idx_task_knowledge_status` (`knowledge_id`, `status`),
+    KEY `idx_task_updated` (`status`, `updated_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='可恢复的 RAG 索引与向量删除任务';
 
 SET FOREIGN_KEY_CHECKS = 1;

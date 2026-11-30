@@ -1,6 +1,6 @@
 # =====================================================================
 # AI DevOps Assistant - Docker Compose
-# 中间件编排：Redis 7 / RabbitMQ 3 (management)
+# 中间件编排：Redis 7 / RabbitMQ 3 (management) / Qdrant 1.12.4（向量库）
 #
 # 说明：MySQL 不在 Compose 中管理，使用本机已安装的 MySQL 8（127.0.0.1:3306）
 #
@@ -69,6 +69,30 @@ services:
       retries: 10
       start_period: 45s
     mem_limit: 768m
+    networks:
+      - aiops-net
+
+  # ---------- Qdrant 1.12.4（向量数据库） ----------
+  qdrant:
+    image: qdrant/qdrant:v1.12.4
+    container_name: aiops-qdrant
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Shanghai
+      QDRANT__LOG_LEVEL: INFO
+    # 仅开放 REST 端口并绑定本机；不开放 6334 gRPC
+    ports:
+      - "127.0.0.1:6333:6333"
+    volumes:
+      - ./docker-data/qdrant:/qdrant/storage
+    healthcheck:
+      # 镜像内无 curl，使用 bash 的 /dev/tcp 探测 REST 端口
+      test: ["CMD-SHELL", "bash -c ':> /dev/tcp/127.0.0.1/6333' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    mem_limit: 512m
     networks:
       - aiops-net
 

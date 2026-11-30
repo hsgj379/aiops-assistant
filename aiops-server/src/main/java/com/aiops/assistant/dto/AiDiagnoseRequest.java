@@ -2,6 +2,7 @@ package com.aiops.assistant.dto;
 
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.Size;
+import java.util.List;
 
 /**
  * 故障诊断请求。仅 serviceName、alertTitle 必填，其余可选。
@@ -30,6 +31,16 @@ public class AiDiagnoseRequest {
 
     @Size(max = 64, message = "运行环境长度不能超过 64")
     private String environment;
+
+    private Boolean useRag = false;
+
+    @Size(max = 5, message = "一次最多指定 5 个知识库")
+    private List<Long> knowledgeIds;
+
+    public Boolean getUseRag() { return useRag; }
+    public void setUseRag(Boolean useRag) { this.useRag = useRag; }
+    public List<Long> getKnowledgeIds() { return knowledgeIds; }
+    public void setKnowledgeIds(List<Long> knowledgeIds) { this.knowledgeIds = knowledgeIds; }
 
     public String getServiceName() { return serviceName; }
     public void setServiceName(String serviceName) { this.serviceName = serviceName; }

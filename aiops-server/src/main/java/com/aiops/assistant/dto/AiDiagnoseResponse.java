@@ -23,6 +23,19 @@ public class AiDiagnoseResponse {
     private String confidenceNote;
     private String model;
     private long elapsedMs;
+    private boolean ragUsed;
+    private boolean ragDegraded;
+    private String ragMessage;
+    private List<KnowledgeSource> sources = new ArrayList<KnowledgeSource>();
+
+    public boolean isRagUsed() { return ragUsed; }
+    public void setRagUsed(boolean ragUsed) { this.ragUsed = ragUsed; }
+    public boolean isRagDegraded() { return ragDegraded; }
+    public void setRagDegraded(boolean ragDegraded) { this.ragDegraded = ragDegraded; }
+    public String getRagMessage() { return ragMessage; }
+    public void setRagMessage(String ragMessage) { this.ragMessage = ragMessage; }
+    public List<KnowledgeSource> getSources() { return sources; }
+    public void setSources(List<KnowledgeSource> sources) { this.sources = sources; }
 
     public String getSummary() { return summary; }
     public void setSummary(String summary) { this.summary = summary; }
