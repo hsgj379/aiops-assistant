@@ -32,6 +32,12 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '故障告警' }
       },
       {
+        path: 'incidents',
+        name: 'incidents',
+        component: () => import('@/views/incidents/IncidentsView.vue'),
+        meta: { title: '事件中心' }
+      },
+      {
         path: 'ai/chat',
         name: 'ai-chat',
         component: () => import('@/views/ai/AiChatView.vue'),

@@ -145,3 +145,94 @@ export interface HealthInfo {
   service: string
   time: string
 }
+
+// ============== Alerts / Incidents ==============
+
+export type AlertSeverity = 'critical' | 'major' | 'minor' | 'warn' | 'info'
+export type AlertStatus = 'FIRING' | 'ACKED' | 'RESOLVED' | 'CLOSED'
+export type IncidentStatus = 'OPEN' | 'INVESTIGATING' | 'RESOLVED' | 'CLOSED'
+
+/** Spring Data 风格的分页响应（后端 /alerts, /incidents 等接口返回） */
+export interface SpringPage<T> {
+  content: T[]
+  totalElements: number
+  totalPages: number
+  number: number // 当前页码（0-based）
+  size: number
+  empty: boolean
+  first: boolean
+  last: boolean
+  pageable?: unknown
+  sort?: unknown
+}
+
+export interface AlertResponse {
+  id: number
+  name: string
+  severity: AlertSeverity
+  status: AlertStatus
+  source?: string | null
+  service?: string | null
+  target?: string | null
+  message?: string | null
+  fingerprint?: string | null
+  labelsJson?: string | null
+  annotationsJson?: string | null
+  rawDataJson?: string | null
+  generatorUrl?: string | null
+  creatorId?: number | null
+  acknowledgedBy?: number | null
+  acknowledgedAt?: string | null
+  resolvedBy?: number | null
+  startedAt?: string | null
+  firedAt?: string | null
+  recoveredAt?: string | null
+  createdAt?: string | null
+  updatedAt?: string | null
+  /** 详情接口额外字段 */
+  incidentId?: number | null
+  incidentTitle?: string | null
+  latestDiagnosis?: DiagnosisSummary | null
+}
+
+export interface DiagnosisSummary {
+  id?: number
+  summary?: string | null
+  severity?: string | null
+  ragHit?: boolean
+  ragRefs?: string | null
+  createdAt?: string | null
+}
+
+export interface AlertStats {
+  total: number
+  firingCount: number
+  ackedCount: number
+  resolvedCount: number
+  criticalCount: number
+  majorCount: number
+  minorCount: number
+  warnCount: number
+  infoCount?: number
+}
+
+export interface IncidentResponse {
+  id: number
+  title: string
+  severity?: AlertSeverity | null
+  status: IncidentStatus
+  service?: string | null
+  alertCount?: number
+  creatorId?: number | null
+  acknowledgedBy?: number | null
+  acknowledgedAt?: string | null
+  resolvedBy?: number | null
+  resolvedAt?: string | null
+  firstFiredAt?: string | null
+  lastFiredAt?: string | null
+  createdAt?: string | null
+  updatedAt?: string | null
+  /** 详情接口额外字段 */
+  alertIds?: number[]
+  alerts?: AlertResponse[]
+}

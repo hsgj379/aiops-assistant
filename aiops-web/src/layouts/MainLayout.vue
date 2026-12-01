@@ -75,6 +75,7 @@ const backendOk = ref(true)
 const menus = [
   { path: '/dashboard', title: '工作台', icon: 'Odometer' },
   { path: '/alerts', title: '故障告警', icon: 'Bell' },
+  { path: '/incidents', title: '事件中心', icon: 'Warning' },
   { path: '/ai/chat', title: 'AI 智能诊断', icon: 'ChatDotRound' },
   { path: '/knowledge', title: '知识库管理', icon: 'Document' },
   { path: '/search', title: 'RAG 知识检索', icon: 'Search' },
