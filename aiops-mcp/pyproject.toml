@@ -1,0 +1,22 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "aiops-mcp"
+version = "0.1.0"
+description = "AIOps Assistant MCP Server — 为 LLM Agent 提供故障诊断、告警、知识库检索的 Spring Boot API 封装"
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "MIT" }
+dependencies = [
+    "mcp==1.12.1",
+    "requests>=2.31.0",
+    "python-dotenv>=1.0.0",
+]
+
+[project.scripts]
+aiops-mcp = "aiops_mcp.server:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/aiops_mcp"]
