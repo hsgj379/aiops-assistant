@@ -34,4 +34,8 @@ public interface KnowledgeBaseRepository extends JpaRepository<KnowledgeBase, Lo
 
     List<KnowledgeBase> findTop20ByCreatorIdAndActiveRevisionGreaterThanOrderByUpdatedAtDesc(
             Long creatorId, Long activeRevision);
+
+    /** 系统触发 / 无用户上下文时：找所有公开的、已索引的知识库 */
+    List<KnowledgeBase> findTop20ByIsPublicAndActiveRevisionGreaterThanOrderByUpdatedAtDesc(
+            Byte isPublic, Long activeRevision);
 }

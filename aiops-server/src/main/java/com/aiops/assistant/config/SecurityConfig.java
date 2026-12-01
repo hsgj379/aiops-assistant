@@ -62,7 +62,7 @@ public class SecurityConfig {
                 .sessionManagement().sessionCreationPolicy(SessionCreationPolicy.STATELESS).and()
                 .authorizeRequests()
                     .antMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                    .antMatchers("/api/auth/register", "/api/auth/login", "/api/health").permitAll()
+                    .antMatchers("/api/auth/register", "/api/auth/login", "/api/health", "/api/webhook/**").permitAll()
                     .antMatchers("/actuator/health", "/actuator/info").permitAll()
                     .anyRequest().authenticated()
                     .and()

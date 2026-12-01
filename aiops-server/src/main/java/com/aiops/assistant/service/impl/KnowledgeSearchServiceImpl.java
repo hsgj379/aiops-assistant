@@ -173,8 +173,15 @@ public class KnowledgeSearchServiceImpl implements KnowledgeSearchService {
                 }
             }
         } else {
-            List<KnowledgeBase> own = knowledgeBaseRepository
-                    .findTop20ByCreatorIdAndActiveRevisionGreaterThanOrderByUpdatedAtDesc(userId, 0L);
+            List<KnowledgeBase> own;
+            if (userId == null) {
+                // 系统触发（如自动 AI 诊断）：使用公开知识库
+                own = knowledgeBaseRepository
+                        .findTop20ByIsPublicAndActiveRevisionGreaterThanOrderByUpdatedAtDesc((byte) 1, 0L);
+            } else {
+                own = knowledgeBaseRepository
+                        .findTop20ByCreatorIdAndActiveRevisionGreaterThanOrderByUpdatedAtDesc(userId, 0L);
+            }
             int max = Math.min(own.size(), properties.getMaxKnowledgeBases());
             knowledgeBases.addAll(own.subList(0, max));
         }
