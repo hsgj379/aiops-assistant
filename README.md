@@ -180,35 +180,41 @@ curl.exe http://127.0.0.1:8080/api/health
 
 ## 演示截图
 
-> 以下为本地启动后的真实运行截图（`mvn spring-boot:run` + `npm run dev`，Profile 为 local）。所有截图位于 `docs/images/`。
+> 以下为 2026-12-01 本地完整跑通 9 步业务链路的真实运行截图（Spring Boot local profile + DashScope API + Qdrant 1.12.4 + Vue3 Vite dev server）。
+> 真实流程：登录 → Dashboard → 创建知识库 → 添加 Markdown 手册 → 异步索引 11 分块 → Qdrant 向量入库 → RAG 检索（相似度 0.77）→ AI Chat（qwen-plus，RAG 引用 5 片段）→ AI Diagnosis（CRITICAL 级别，15.6s）。
+> 所有截图位于 `docs/images/`，文件名 `01` ~ `08` 与标题一一对应。
 
-### 登录页 `/login`
-![登录页](docs/images/01-login.jpg)
-表单校验、JWT 登录、错误直显。
+### 1. 登录 `/login`
+![登录页](docs/images/01-demo-login.jpg)
+JWT 登录页，表单校验。
 
-### 工作台 `/dashboard`
-![工作台](docs/images/02-dashboard.jpg)
+### 2. 工作台 `/dashboard`
+![工作台](docs/images/02-demo-dashboard.jpg)
 知识库数量、索引状态、最近知识库。
 
-### 知识库列表 `/knowledge`
-![知识库列表](docs/images/03-knowledge-list.jpg)
-分页、增删改查、空 / 加载状态。
+### 3. 知识库列表 `/knowledge`
+![知识库列表](docs/images/03-demo-knowledge-list.jpg)
+分页、增删改查，已创建"MySQL 故障排查知识库"和 Test KB。
 
-### 知识库详情 + 索引状态 `/knowledge/:id`
-![知识库详情与索引状态](docs/images/04-knowledge-detail-with-index.jpg)
-分屏编辑预览、索引任务阶段、真实分块列表。
+### 4. 知识库详情 + 索引状态 `/knowledge/:id`
+![详情与索引](docs/images/04-demo-kb-detail-index.jpg)
+"MySQL 连接池耗尽故障排查手册" 正文，索引任务 RUNNING → INDEXED，修订号 25。
 
-### RAG 搜索 `/search`
-![RAG 搜索](docs/images/05-rag-search.jpg)
-多库选择、真实相似度分数与来源。
+### 5. 真实分块（11 个，全部 INDEXED）`/knowledge/:id`
+![分块列表](docs/images/05-demo-chunks.jpg)
+MarkdownChunkingService 真实分块结果，覆盖五小节，Qdrant upsert 成功。
 
-### AI 对话 `/ai/chat`
-![AI 对话](docs/images/06-ai-chat.jpg)
-RAG 开关、`ragUsed` / `ragDegraded` / `sources`。
+### 6. RAG 搜索 `/search`
+![RAG 搜索](docs/images/06-demo-rag-search.jpg)
+查询"MySQL 连接池耗尽时应该检查哪些指标？"，最高相似度 0.7757，返回 5 条带来源片段。
 
-### 故障诊断结果 `/ai/diagnose`
-![故障诊断](docs/images/07-diagnose-result.jpg)
-结构化诊断卡片、置信度进度条、可能原因 / 排查步骤 / 处理建议。
+### 7. AI 对话（RAG 增强）`/ai/chat`
+![AI Chat](docs/images/07-demo-ai-chat.jpg)
+qwen-plus 模型 + DashScope，RAG 已引用 5 个知识库片段，输出结构化排查步骤。
+
+### 8. AI 故障诊断 `/ai/diagnose`
+![AI Diagnosis](docs/images/08-demo-ai-diagnosis.jpg)
+CRITICAL 级别，15625ms，5 条可能原因 + 9 条证据 + 5 步排查 + 5 条处理建议。
 
 ## 测试与验证
 
