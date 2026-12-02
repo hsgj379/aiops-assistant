@@ -74,8 +74,18 @@ public class DiagnosisResult {
     @Column(name = "error_code", length = 32)
     private String errorCode;
 
+    /** 执行所有权令牌 —— 只有持有当前令牌的 Worker 才能写回结果（fencing）。 */
+    @Column(name = "claim_token", length = 64)
+    private String claimToken;
+
     @Column(name = "attempts", nullable = false)
     private Integer attempts = 0;
+
+    @Column(name = "max_attempts", nullable = false)
+    private Integer maxAttempts = 3;
+
+    @Column(name = "next_retry_at")
+    private LocalDateTime nextRetryAt;
 
     @Column(name = "started_at")
     private LocalDateTime startedAt;
@@ -125,8 +135,14 @@ public class DiagnosisResult {
     public void setErrorMessage(String errorMessage) { this.errorMessage = errorMessage; }
     public String getErrorCode() { return errorCode; }
     public void setErrorCode(String errorCode) { this.errorCode = errorCode; }
+    public String getClaimToken() { return claimToken; }
+    public void setClaimToken(String claimToken) { this.claimToken = claimToken; }
     public Integer getAttempts() { return attempts; }
     public void setAttempts(Integer attempts) { this.attempts = attempts; }
+    public Integer getMaxAttempts() { return maxAttempts; }
+    public void setMaxAttempts(Integer v) { this.maxAttempts = v == null ? 3 : v; }
+    public LocalDateTime getNextRetryAt() { return nextRetryAt; }
+    public void setNextRetryAt(LocalDateTime v) { this.nextRetryAt = v; }
     public LocalDateTime getStartedAt() { return startedAt; }
     public void setStartedAt(LocalDateTime startedAt) { this.startedAt = startedAt; }
     public LocalDateTime getEndedAt() { return endedAt; }

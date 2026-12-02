@@ -2,6 +2,7 @@ package com.aiops.assistant.service.impl;
 
 import com.aiops.assistant.common.HashUtils;
 import com.aiops.assistant.common.NotFoundException;
+import com.aiops.assistant.config.DiagnosisProperties;
 import com.aiops.assistant.dto.AlertResponse;
 import com.aiops.assistant.dto.AlertStatsResponse;
 import com.aiops.assistant.dto.AlertmanagerWebhookPayload;
@@ -9,6 +10,7 @@ import com.aiops.assistant.entity.Alert;
 import com.aiops.assistant.event.AlertFiringEvent;
 import com.aiops.assistant.event.AlertResolvedEvent;
 import com.aiops.assistant.repository.AlertRepository;
+import com.aiops.assistant.repository.DiagnosisResultRepository;
 import com.aiops.assistant.service.AlertService;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -53,13 +55,19 @@ public class AlertServiceImpl implements AlertService {
     private static final Map<String, Integer> SEVERITY_RANK = buildSeverityRank();
 
     private final AlertRepository alertRepository;
+    private final DiagnosisResultRepository diagnosisResultRepository;
+    private final DiagnosisProperties diagnosisProperties;
     private final ObjectMapper objectMapper;
     private final ApplicationEventPublisher eventPublisher;
 
     public AlertServiceImpl(AlertRepository alertRepository,
+                            DiagnosisResultRepository diagnosisResultRepository,
+                            DiagnosisProperties diagnosisProperties,
                             ObjectMapper objectMapper,
                             ApplicationEventPublisher eventPublisher) {
         this.alertRepository = alertRepository;
+        this.diagnosisResultRepository = diagnosisResultRepository;
+        this.diagnosisProperties = diagnosisProperties;
         this.objectMapper = objectMapper;
         this.eventPublisher = eventPublisher;
     }
@@ -122,6 +130,14 @@ public class AlertServiceImpl implements AlertService {
 
         // 事务提交后触发异步事件
         if (firingAfterUpdate) {
+            // 关键：诊断任务在本业务事务内原子落库（ON DUPLICATE KEY UPDATE + 唯一约束保证同一告警仅一个活跃任务）。
+            // Alert 与 DiagnosisResult 同时提交或同时回滚；事件仅用于唤醒。
+            // 说明：MySQL Connector/J 默认 useAffectedRows=false（CLIENT_FOUND_ROWS），
+            // ON DUPLICATE KEY UPDATE 的“重复无变更”同样可能返回 1，因此不能依据影响行数判断新建还是复用。
+            // 这里只表达“任务已就绪”；真实数据库错误仍会抛出异常，不会被误判为“已存在”。
+            diagnosisResultRepository.insertPendingIfAbsent(
+                    alert.getId(), null, "AUTO", diagnosisProperties.getMaxAttempts());
+            log.info("自动诊断任务已就绪（新建或复用已有活跃任务）: alertId={}", alert.getId());
             eventPublisher.publishEvent(new AlertFiringEvent(alert.getId()));
         } else {
             eventPublisher.publishEvent(new AlertResolvedEvent(alert.getId()));

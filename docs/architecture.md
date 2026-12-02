@@ -13,12 +13,12 @@ flowchart LR
     U["浏览器 / 运维用户"] --> FE["Vue 3 前端<br/>Vite + TypeScript + Element Plus + Pinia"]
     FE -->|"/api 代理 (Vite dev proxy)"| GW["Spring Boot 8080<br/>Spring Security + JwtAuthFilter"]
 
-    GW --> C["Controller 层<br/>Auth / KnowledgeBase / RAG / AI / Dashboard / Health"]
-    C --> S["Service 层<br/>Auth · KnowledgeBase · KnowledgeIndex<br/>KnowledgeSearch · Ai · Dashboard"]
+    GW --> C["Controller 层<br/>Auth / KnowledgeBase / RAG / AI / Dashboard / Health<br/>Alerts / Diagnoses / Incidents / Webhook"]
+    C --> S["Service 层<br/>Auth · KnowledgeBase · KnowledgeIndex<br/>KnowledgeSearch · Ai · Dashboard<br/>Alert · Diagnosis · Incident"]
 
-    S --> DB[("MySQL 8<br/>users / knowledge_bases<br/>knowledge_chunks / knowledge_index_tasks")]
+    S --> DB[("MySQL 8<br/>users / knowledge_bases / knowledge_chunks<br/>alerts / diagnosis_results / incidents<br/>alert_incidents / knowledge_index_tasks")]
     S --> VEC[("Qdrant 1.12<br/>aiops_knowledge_v1 · 1024 维 Cosine")]
-    S --> LLM["阿里云百炼 DashScope<br/>qwen-plus · text-embedding-v4"]
+    S --> LLM["阿里云百炼 DashScope<br/>qwen4-max · text-embedding-v4"]
 
     S --> W["KnowledgeIndexWorker<br/>应用内异步线程池"]
     R["KnowledgeIndexRecoveryScheduler<br/>每 5s 扫描 PENDING / 中断 RUNNING"] --> W
@@ -34,13 +34,15 @@ flowchart LR
 
 - **前端**：`aiops-web`，Vue 3 + Vite + TypeScript + Element Plus + Pinia + Axios；开发环境通过 Vite Proxy 把 `/api` 转发到后端 `8080`，JWT 存于浏览器 `localStorage`，请求头 `Authorization: Bearer <token>`。
 - **网关 / 安全**：`SecurityConfig` + `JwtAuthFilter`，无状态（STATELESS）；`/api/auth/register`、`/api/auth/login`、`/api/health`、`/actuator/health`、`/actuator/info` 与 `OPTIONS` 放行，其余需认证。
-- **Controller**：`AuthController`、`KnowledgeBaseController`、`KnowledgeRagController`、`AiController`、`DashboardController`、`HealthController`。
-- **Service**：`AuthService`、`KnowledgeBaseService`、`KnowledgeIndexService`、`KnowledgeSearchService`、`AiService`、`DashboardService` 及其实现。
-- **MySQL**：JPA（`ddl-auto=validate`），保存用户、知识库、分块、索引任务等结构化数据。
+- **Controller**：`AuthController`、`KnowledgeBaseController`、`KnowledgeRagController`、`AiController`、`DashboardController`、`HealthController`、`AlertsController`、`DiagnosesController`、`IncidentsController`、`AlertmanagerWebhookController`。
+- **Service**：`AuthService`、`KnowledgeBaseService`、`KnowledgeIndexService`、`KnowledgeSearchService`、`AiService`、`DashboardService`、`AlertService`、`DiagnosisService`、`IncidentService` 及其实现。
+- **MySQL**：JPA（`ddl-auto=validate`），当前 13 张表；除用户 / 知识库 / 分块 / 索引任务外，还持久化告警、诊断任务与事件聚合数据。
 - **Qdrant**：向量检索；Payload 仅存 `knowledgeId / chunkId / revision / chunkIndex / heading`，正文由 MySQL 维护。
-- **DashScope**：OpenAI 兼容接口，Chat 用 `qwen-plus`，Embedding 用 `text-embedding-v4`（1024 维，单批 ≤10 条）。
+- **DashScope**：OpenAI 兼容接口，Chat 用 `qwen4-max`，Embedding 用 `text-embedding-v4`（1024 维，单批 ≤10 条）。
 - **异步索引**：`KnowledgeIndexWorker` 使用应用内线程池 + 知识库行级锁串行处理；`KnowledgeIndexRecoveryScheduler` 定时扫描到期 PENDING 与超时 RUNNING 任务进行恢复。
-- **Redis / RabbitMQ**：已编排、依赖已引入，**业务代码尚未接入**。
+- **告警 / 诊断**：Alertmanager Webhook 验签接入 → Alert 持久化 → `diagnosis_results` 可靠任务（`claim_token` fencing、`maxAttempts`、Scheduler 超时恢复）；Alert 与诊断任务在同一事务内写入。
+- **MCP**：`aiops-mcp` 是独立 Python 进程，通过 HTTP 调用后端提供的 6 个 Tool；**不参与** Diagnosis 可靠任务执行。
+- **Redis / RabbitMQ**：已编排、依赖已引入，**业务代码尚未接入**（Diagnosis 也不经过 RabbitMQ）。
 
 ---
 

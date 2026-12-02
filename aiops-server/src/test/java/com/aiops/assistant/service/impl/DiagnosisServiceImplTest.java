@@ -1,0 +1,266 @@
+package com.aiops.assistant.service.impl;
+
+import com.aiops.assistant.config.DiagnosisProperties;
+import com.aiops.assistant.dto.AiDiagnoseResponse;
+import com.aiops.assistant.entity.Alert;
+import com.aiops.assistant.entity.DiagnosisResult;
+import com.aiops.assistant.repository.AlertRepository;
+import com.aiops.assistant.repository.DiagnosisResultRepository;
+import com.aiops.assistant.service.AiService;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
+import org.springframework.transaction.TransactionStatus;
+import org.springframework.transaction.support.TransactionCallback;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import java.time.LocalDateTime;
+import java.util.Optional;
+import java.util.concurrent.Executor;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.contains;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+/**
+ * DiagnosisServiceImpl 执行所有权 / fencing / 重试 单测（不调用真实 AI）。
+ */
+@ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
+class DiagnosisServiceImplTest {
+
+    @Mock
+    private DiagnosisResultRepository repository;
+    @Mock
+    private AlertRepository alertRepository;
+    @Mock
+    private AiService aiService;
+    @Mock
+    private Executor executor;
+
+    private TransactionTemplate txTemplate;
+    private DiagnosisServiceImpl service;
+
+    @BeforeEach
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    void setUp() {
+        txTemplate = mock(TransactionTemplate.class);
+        when(txTemplate.execute(any())).thenAnswer(invocation -> {
+            TransactionCallback callback = invocation.getArgument(0);
+            return callback.doInTransaction(mock(TransactionStatus.class));
+        });
+        DiagnosisProperties props = new DiagnosisProperties();
+        service = new DiagnosisServiceImpl(repository, alertRepository, aiService,
+                new ObjectMapper(), props, txTemplate, executor);
+    }
+
+    @Test
+    void success_claimsAndWritesWithFencingToken() {
+        when(repository.claimPending(eq(1L), anyString(), any())).thenReturn(1);
+        when(repository.findById(1L)).thenReturn(Optional.of(snapshot(1L, 9L, 1)));
+        when(alertRepository.findById(9L)).thenReturn(Optional.of(new Alert()));
+        when(aiService.diagnose(any(), any())).thenReturn(response("qwen-plus"));
+        when(repository.completeSuccess(anyLong(), anyString(), any(), any(), any(), any(), any(),
+                any(), any(), any(), any(), any(), any(), any())).thenReturn(1);
+
+        service.executeDiagnosis(1L);
+
+        verify(aiService).diagnose(any(), any());
+        ArgumentCaptor<String> token = ArgumentCaptor.forClass(String.class);
+        verify(repository).completeSuccess(eq(1L), token.capture(), any(), any(), any(), any(), any(),
+                any(), any(), any(), any(), any(), any(), any());
+        assertNotNull(token.getValue());
+        assertTrue(token.getValue().length() > 0);
+    }
+
+    @Test
+    void claimRejected_doesNotCallAi() {
+        when(repository.claimPending(eq(1L), anyString(), any())).thenReturn(0);
+        when(repository.failExhaustedPending(eq(1L), anyString(), any())).thenReturn(0);
+
+        service.executeDiagnosis(1L);
+
+        verifyNoInteractions(aiService);
+        verify(repository, never()).completeSuccess(anyLong(), anyString(), any(), any(), any(), any(),
+                any(), any(), any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void claimRejectedAndExhausted_marksFailedWithoutAi() {
+        when(repository.claimPending(eq(1L), anyString(), any())).thenReturn(0);
+        when(repository.failExhaustedPending(eq(1L), anyString(), any())).thenReturn(1);
+
+        service.executeDiagnosis(1L);
+
+        verify(repository).failExhaustedPending(eq(1L), anyString(), any());
+        verifyNoInteractions(aiService);
+    }
+
+    @Test
+    void staleWorkerSuccess_isDiscarded() {
+        when(repository.claimPending(eq(1L), anyString(), any())).thenReturn(1);
+        when(repository.findById(1L)).thenReturn(Optional.of(snapshot(1L, 9L, 2)));
+        when(alertRepository.findById(9L)).thenReturn(Optional.of(new Alert()));
+        when(aiService.diagnose(any(), any())).thenReturn(response("qwen-plus"));
+        // 0 行：token 已失效（新 Worker 已接管 / 已 SUCCESS）
+        when(repository.completeSuccess(anyLong(), anyString(), any(), any(), any(), any(), any(),
+                any(), any(), any(), any(), any(), any(), any())).thenReturn(0);
+
+        service.executeDiagnosis(1L);
+
+        verify(aiService).diagnose(any(), any());
+        // 不得走失败分支覆盖新状态
+        verify(repository, never()).completeFailureFinal(anyLong(), anyString(), any(), any(), any());
+    }
+
+    @Test
+    void retryableFailure_returnsToPendingWithFutureBackoff() {
+        when(repository.claimPending(eq(1L), anyString(), any())).thenReturn(1);
+        when(repository.findById(1L)).thenReturn(Optional.of(snapshot(1L, 9L, 1)));
+        when(alertRepository.findById(9L)).thenReturn(Optional.of(new Alert()));
+        when(aiService.diagnose(any(), any())).thenThrow(new RuntimeException("connect timeout"));
+        when(repository.completeFailureRetry(anyLong(), anyString(), any(), anyString(), anyString(), any()))
+                .thenReturn(1);
+
+        LocalDateTime before = LocalDateTime.now();
+        service.executeDiagnosis(1L);
+
+        ArgumentCaptor<LocalDateTime> next = ArgumentCaptor.forClass(LocalDateTime.class);
+        verify(repository).completeFailureRetry(eq(1L), anyString(), next.capture(),
+                contains("timeout"), anyString(), any());
+        assertTrue(next.getValue().isAfter(before) || next.getValue().isEqual(before));
+        verify(repository, never()).completeFailureFinal(anyLong(), anyString(), any(), any(), any());
+    }
+
+    @Test
+    void permanentFailure_marksFailedWithoutRetry() {
+        when(repository.claimPending(eq(1L), anyString(), any())).thenReturn(1);
+        when(repository.findById(1L)).thenReturn(Optional.of(snapshot(1L, 9L, 1)));
+        when(alertRepository.findById(9L)).thenReturn(Optional.of(new Alert()));
+        when(aiService.diagnose(any(), any())).thenThrow(new IllegalArgumentException("invalid 422 param"));
+        when(repository.completeFailureFinal(anyLong(), anyString(), any(), anyString(), any()))
+                .thenReturn(1);
+
+        service.executeDiagnosis(1L);
+
+        verify(repository).completeFailureFinal(eq(1L), anyString(), any(), anyString(), any());
+        verify(repository, never()).completeFailureRetry(anyLong(), anyString(), any(), anyString(), anyString(), any());
+    }
+
+    @Test
+    void retryableButExhausted_fallsBackToFinalFailure() {
+        when(repository.claimPending(eq(1L), anyString(), any())).thenReturn(1);
+        when(repository.findById(1L)).thenReturn(Optional.of(snapshot(1L, 9L, 3)));
+        when(alertRepository.findById(9L)).thenReturn(Optional.of(new Alert()));
+        when(aiService.diagnose(any(), any())).thenThrow(new RuntimeException("connect reset"));
+        when(repository.completeFailureRetry(anyLong(), anyString(), any(), anyString(), anyString(), any()))
+                .thenReturn(0);
+        when(repository.completeFailureFinal(anyLong(), anyString(), any(), anyString(), any()))
+                .thenReturn(1);
+
+        service.executeDiagnosis(1L);
+
+        verify(repository).completeFailureRetry(anyLong(), anyString(), any(), anyString(), anyString(), any());
+        verify(repository).completeFailureFinal(anyLong(), anyString(), any(), anyString(), any());
+    }
+
+    @Test
+    void staleWorkerFailure_doesNotOverwriteNewSuccess() {
+        when(repository.claimPending(eq(1L), anyString(), any())).thenReturn(1);
+        when(repository.findById(1L)).thenReturn(Optional.of(snapshot(1L, 9L, 2)));
+        when(alertRepository.findById(9L)).thenReturn(Optional.of(new Alert()));
+        when(aiService.diagnose(any(), any())).thenThrow(new RuntimeException("timeout"));
+        // token 已失效：重试与终态更新均为 0 行
+        when(repository.completeFailureRetry(anyLong(), anyString(), any(), anyString(), anyString(), any()))
+                .thenReturn(0);
+        when(repository.completeFailureFinal(anyLong(), anyString(), any(), anyString(), any()))
+                .thenReturn(0);
+
+        service.executeDiagnosis(1L);
+
+        verify(repository).completeFailureRetry(anyLong(), anyString(), any(), anyString(), anyString(), any());
+        verify(repository).completeFailureFinal(anyLong(), anyString(), any(), anyString(), any());
+    }
+
+    @Test
+    void manualDiagnose_insertSucceeds_returnsNewTask() {
+        Alert alert = new Alert();
+        alert.setId(9L);
+        when(alertRepository.findById(9L)).thenReturn(Optional.of(alert));
+        when(repository.insertPendingIfAbsent(eq(9L), eq(7L), eq("MANUAL"), eq(3))).thenReturn(1);
+        when(repository.findFirstByAlertIdAndStatusInOrderByCreatedAtDesc(eq(9L), anyList()))
+                .thenReturn(Optional.of(snapshot(50L, 9L, 0)));
+
+        // 影响行数不参与业务分支；无论返回何值都返回当前活跃任务
+        assertEquals(50L, service.manualDiagnose(9L, 7L).getId());
+
+        verify(repository).insertPendingIfAbsent(9L, 7L, "MANUAL", 3);
+        verify(executor).execute(any());
+    }
+
+    @Test
+    void manualDiagnose_duplicateKey_reusesExistingActiveTask() {
+        Alert alert = new Alert();
+        alert.setId(9L);
+        when(alertRepository.findById(9L)).thenReturn(Optional.of(alert));
+        // 返回 0 时不得被误解为“创建失败”；仍复用并返回已有活跃任务
+        when(repository.insertPendingIfAbsent(eq(9L), eq(7L), eq("MANUAL"), eq(3))).thenReturn(0);
+        when(repository.findFirstByAlertIdAndStatusInOrderByCreatedAtDesc(eq(9L), anyList()))
+                .thenReturn(Optional.of(snapshot(60L, 9L, 1)));
+
+        assertEquals(60L, service.manualDiagnose(9L, 7L).getId());
+
+        verify(repository).insertPendingIfAbsent(9L, 7L, "MANUAL", 3);
+        verify(executor).execute(any());
+    }
+
+    @Test
+    void manualDiagnose_databaseError_propagatesInsteadOfTreatedAsDuplicate() {
+        Alert alert = new Alert();
+        alert.setId(9L);
+        when(alertRepository.findById(9L)).thenReturn(Optional.of(alert));
+        when(repository.insertPendingIfAbsent(eq(9L), eq(7L), eq("MANUAL"), eq(3)))
+                .thenThrow(new org.springframework.dao.DataIntegrityViolationException("not null violation"));
+
+        org.junit.jupiter.api.Assertions.assertThrows(
+                org.springframework.dao.DataIntegrityViolationException.class,
+                () -> service.manualDiagnose(9L, 7L));
+
+        verify(repository, never()).findFirstByAlertIdAndStatusInOrderByCreatedAtDesc(any(), anyList());
+    }
+
+    private static DiagnosisResult snapshot(Long id, Long alertId, int attempts) {
+        DiagnosisResult dr = new DiagnosisResult();
+        dr.setId(id);
+        dr.setAlertId(alertId);
+        dr.setAttempts(attempts);
+        dr.setMaxAttempts(3);
+        dr.setStatus("RUNNING");
+        return dr;
+    }
+
+    private static AiDiagnoseResponse response(String model) {
+        AiDiagnoseResponse r = new AiDiagnoseResponse();
+        r.setModel(model);
+        r.setSummary("summary");
+        return r;
+    }
+}

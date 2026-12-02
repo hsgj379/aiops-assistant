@@ -1,15 +1,16 @@
 -- =====================================================================
 -- AI DevOps Assistant
--- AIOps 核心表初始化 DDL（MySQL 8 / InnoDB / utf8mb4）
+-- AIOps 核心表初始化 DDL（MySQL 8.0+ / InnoDB / utf8mb4）
 --
--- 运行前提：Docker Compose 会自动执行本脚本（数据卷首次为空时）
---   docker compose up -d            首次启动自动建库建表
---   docker compose down -v          连同数据卷清空后再次 up 会重新执行
+-- 适用场景：全新数据库初始化（当前 13 张表）。
+--   已有旧库请勿重跑本脚本，按顺序执行增量迁移：
+--     V4__rag_indexing.sql → V5__diagnosis_reliability.sql
+--
+-- 执行方式（项目根目录，PowerShell 管道）：
+--   Get-Content -Raw .\aiops-server\src\main\resources\sql\schema.sql | mysql -u aiops -p aiops_assistant
 --
 -- Hibernate 配置 ddl-auto=validate —— 启动时只校验 schema，
---   不会自动修改/删除已有表。如需重建：
---     方法 A：docker compose down -v && docker compose up -d
---     方法 B：手动 DROP 单表后重新执行本脚本
+--   不会自动修改/删除已有表。
 -- =====================================================================
 
 CREATE DATABASE IF NOT EXISTS `aiops_assistant`
@@ -48,14 +49,23 @@ CREATE TABLE IF NOT EXISTS `users` (
 CREATE TABLE IF NOT EXISTS `alerts` (
     `id`               BIGINT        NOT NULL AUTO_INCREMENT,
     `rule_id`          VARCHAR(64)   DEFAULT NULL            COMMENT '触发的规则 ID',
+    `fingerprint`      VARCHAR(64)   NOT NULL DEFAULT ''     COMMENT '告警唯一指纹（Alertmanager fingerprint）',
     `name`             VARCHAR(256)  NOT NULL                COMMENT '告警名称',
     `severity`         VARCHAR(16)   NOT NULL DEFAULT 'WARN' COMMENT 'CRITICAL/MAJOR/MINOR/WARN/INFO',
     `status`           VARCHAR(16)   NOT NULL DEFAULT 'FIRING' COMMENT 'FIRING/ACKED/RESOLVED/CLOSED',
     `source`           VARCHAR(64)   DEFAULT NULL            COMMENT '告警来源（Prometheus/自建等）',
     `target`           VARCHAR(256)  DEFAULT NULL            COMMENT '告警目标（host/service）',
+    `service`          VARCHAR(128)  DEFAULT NULL            COMMENT '所属服务',
+    `creator_id`       BIGINT        DEFAULT NULL            COMMENT '告警归属用户（手动创建）',
+    `acknowledged_by`  BIGINT        DEFAULT NULL            COMMENT 'ACK 操作人',
+    `acknowledged_at`  DATETIME      DEFAULT NULL            COMMENT 'ACK 时间',
+    `resolved_by`      BIGINT        DEFAULT NULL            COMMENT '手动 Resolve 操作人',
     `message`          VARCHAR(1024) DEFAULT NULL            COMMENT '告警消息',
     `trace_id`         VARCHAR(64)   DEFAULT NULL            COMMENT '分布式追踪 ID',
     `labels_json`      JSON          DEFAULT NULL            COMMENT 'Prometheus labels 或自定义扩展',
+    `annotations_json` JSON          DEFAULT NULL            COMMENT '告警注解（Alertmanager annotations）',
+    `raw_data_json`    JSON          DEFAULT NULL            COMMENT '原始告警事件数据',
+    `generator_url`    VARCHAR(512)  DEFAULT NULL            COMMENT 'Alertmanager generatorURL',
     `started_at`       DATETIME      DEFAULT NULL            COMMENT '首次触发时间',
     `fired_at`         DATETIME      DEFAULT NULL            COMMENT '最近一次触发时间',
     `recovered_at`     DATETIME      DEFAULT NULL            COMMENT '恢复时间',
@@ -65,7 +75,9 @@ CREATE TABLE IF NOT EXISTS `alerts` (
     KEY `idx_severity_status` (`severity`, `status`),
     KEY `idx_target` (`target`(128)),
     KEY `idx_trace_id` (`trace_id`),
-    KEY `idx_started_at` (`started_at`)
+    KEY `idx_started_at` (`started_at`),
+    KEY `idx_fingerprint` (`fingerprint`),
+    KEY `idx_creator_status` (`creator_id`, `status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='告警表';
 
 -- ---------------------------------------------------------------------
@@ -271,5 +283,93 @@ CREATE TABLE IF NOT EXISTS `knowledge_index_tasks` (
     KEY `idx_task_knowledge_status` (`knowledge_id`, `status`),
     KEY `idx_task_updated` (`status`, `updated_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='可恢复的 RAG 索引与向量删除任务';
+
+-- ---------------------------------------------------------------------
+-- 11. AI 诊断结果表（同时作为可靠诊断任务表）
+--
+--    可靠性设计：
+--    - claim_token：执行所有权令牌（fencing），只有持有当前令牌的 Worker 才能写回结果；
+--    - attempts / max_attempts / next_retry_at：最大重试次数与指数退避；
+--    - active_flag：STORED 生成列，仅在 PENDING/RUNNING 时取 1，其余状态为 NULL；
+--    - uk_diagnosis_alert_active(alert_id, active_flag)：NULL 不参与唯一性，
+--      因此同一 alert 最多一条活跃任务，而 SUCCESS/FAILED 历史记录可保留多条。
+--    要求 MySQL 8.0+（生成列 + 表达式索引语义）。
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `diagnosis_results` (
+    `id`                BIGINT        NOT NULL AUTO_INCREMENT,
+    `alert_id`          BIGINT        NOT NULL                  COMMENT '关联告警',
+    `creator_id`        BIGINT        DEFAULT NULL              COMMENT '归属用户',
+    `source`            VARCHAR(16)   NOT NULL DEFAULT 'AUTO'   COMMENT 'AUTO/MANUAL',
+    `status`            VARCHAR(16)   NOT NULL DEFAULT 'PENDING' COMMENT 'PENDING/RUNNING/SUCCESS/FAILED/TIMEOUT',
+    `conclusion`        VARCHAR(1024) DEFAULT NULL              COMMENT '诊断结论',
+    `possible_causes`   JSON          DEFAULT NULL              COMMENT '可能原因数组',
+    `evidence`          JSON          DEFAULT NULL              COMMENT '证据数组',
+    `steps`             JSON          DEFAULT NULL              COMMENT '排查步骤数组',
+    `suggestions`       JSON          DEFAULT NULL              COMMENT '处理建议数组',
+    `model`             VARCHAR(64)   DEFAULT NULL              COMMENT '使用的模型',
+    `rag_hit`           TINYINT(1)    NOT NULL DEFAULT 0        COMMENT 'RAG 是否命中',
+    `rag_refs`          JSON          DEFAULT NULL              COMMENT 'RAG 引用来源',
+    `prompt_tokens`     INT           DEFAULT NULL,
+    `completion_tokens` INT           DEFAULT NULL,
+    `duration_ms`       INT           DEFAULT NULL              COMMENT '诊断耗时',
+    `error_message`     VARCHAR(2048) DEFAULT NULL,
+    `error_code`        VARCHAR(32)   DEFAULT NULL,
+    `claim_token`       VARCHAR(64)   DEFAULT NULL              COMMENT '执行所有权令牌（fencing）',
+    `attempts`          INT           NOT NULL DEFAULT 0,
+    `max_attempts`      INT           NOT NULL DEFAULT 3        COMMENT '最大执行次数（达到后 FAILED）',
+    `started_at`        DATETIME      DEFAULT NULL,
+    `ended_at`          DATETIME      DEFAULT NULL,
+    `next_retry_at`     DATETIME      DEFAULT NULL              COMMENT '下一次重试的最早时间',
+    `created_at`        DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `updated_at`        DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    `active_flag`       TINYINT       GENERATED ALWAYS AS (
+        CASE WHEN `status` IN ('PENDING', 'RUNNING') THEN 1 ELSE NULL END
+    ) STORED COMMENT '活跃任务标记（唯一约束用）',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_diagnosis_alert_active` (`alert_id`, `active_flag`),
+    KEY `idx_alert_status` (`alert_id`, `status`),
+    KEY `idx_creator` (`creator_id`),
+    KEY `idx_created` (`created_at`),
+    KEY `idx_status_next_retry` (`status`, `next_retry_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='AI 诊断结果表';
+
+-- ---------------------------------------------------------------------
+-- 12. 事件聚合表
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `incidents` (
+    `id`               BIGINT        NOT NULL AUTO_INCREMENT,
+    `title`            VARCHAR(256)  NOT NULL                COMMENT '事件标题',
+    `description`      VARCHAR(2048) DEFAULT NULL            COMMENT '事件描述',
+    `severity`         VARCHAR(16)   NOT NULL DEFAULT 'MINOR' COMMENT 'CRITICAL/MAJOR/MINOR',
+    `status`           VARCHAR(16)   NOT NULL DEFAULT 'OPEN' COMMENT 'OPEN/INVESTIGATING/RESOLVED/CLOSED',
+    `service`          VARCHAR(128)  DEFAULT NULL            COMMENT '主要受影响服务',
+    `creator_id`       BIGINT        DEFAULT NULL            COMMENT '归属用户',
+    `acknowledged_by`  BIGINT        DEFAULT NULL,
+    `acknowledged_at`  DATETIME      DEFAULT NULL,
+    `resolved_by`      BIGINT        DEFAULT NULL,
+    `resolved_at`      DATETIME      DEFAULT NULL,
+    `first_fired_at`   DATETIME      DEFAULT NULL            COMMENT '关联告警中最早的 started_at',
+    `last_fired_at`    DATETIME      DEFAULT NULL,
+    `alert_count`      INT           NOT NULL DEFAULT 0,
+    `created_at`       DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `updated_at`       DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    KEY `idx_severity_status` (`severity`, `status`),
+    KEY `idx_creator` (`creator_id`),
+    KEY `idx_first_fired` (`first_fired_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='事件聚合表';
+
+-- ---------------------------------------------------------------------
+-- 13. 告警-事件关联表（一对一）
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `alert_incidents` (
+    `id`           BIGINT   NOT NULL AUTO_INCREMENT,
+    `alert_id`     BIGINT   NOT NULL,
+    `incident_id`  BIGINT   NOT NULL,
+    `created_at`   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_alert` (`alert_id`),
+    KEY `idx_incident` (`incident_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='告警-事件关联（一对一）';
 
 SET FOREIGN_KEY_CHECKS = 1;

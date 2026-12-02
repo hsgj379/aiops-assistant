@@ -92,7 +92,7 @@ aiops:
     # 阿里云百炼（OpenAI 兼容 API）；新变量优先，保留旧变量作为兼容回退
     base-url: ${AI_BASE_URL:https://dashscope.aliyuncs.com/compatible-mode/v1}
     api-key: ${DASHSCOPE_API_KEY:${AI_API_KEY:}}
-    model: ${CHAT_MODEL:${AI_MODEL:qwen-plus}}
+    model: ${CHAT_MODEL:${AI_MODEL:qwen4-max}}
     connect-timeout: ${AI_CONNECT_TIMEOUT:5000}
     read-timeout: ${AI_TIMEOUT:${AI_READ_TIMEOUT:60000}}
     max-output-tokens: ${AI_MAX_OUTPUT_TOKENS:1500}
@@ -109,6 +109,17 @@ aiops:
     # 当前检索阈值与排序仅支持 Cosine，其他度量会在配置绑定时拒绝
     distance: ${QDRANT_DISTANCE:Cosine}
     api-key: ${QDRANT_API_KEY:}
+  diagnosis:
+    max-attempts: ${AI_DIAGNOSIS_MAX_ATTEMPTS:3}
+    recovery-scan-ms: ${AI_DIAGNOSIS_RECOVERY_MS:3000}
+    run-timeout-ms: ${AI_DIAGNOSIS_RUN_TIMEOUT_MS:300000}
+    retry-backoff-base-ms: ${AI_DIAGNOSIS_BACKOFF_MS:30000}
+  webhook:
+    # Alertmanager HMAC-SHA256 签名密钥；必须通过 WEBHOOK_SECRET 环境变量注入
+    secret: ${WEBHOOK_SECRET:}
+    # 请求体上限（字节），默认 1MB；超过返回 413
+    max-body-bytes: ${WEBHOOK_MAX_BODY_BYTES:1048576}
+    correlation-window-minutes: ${WEBHOOK_CORRELATION_MINUTES:5}
   rag:
     top-k: ${RAG_TOP_K:5}
     max-top-k: ${RAG_MAX_TOP_K:10}

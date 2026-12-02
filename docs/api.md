@@ -216,7 +216,7 @@
   "message": "OK",
   "data": {
     "answer": "先确认 maxmemory 与淘汰策略……",
-    "model": "qwen-plus",
+    "model": "qwen4-max",
     "elapsedMs": 2310,
     "ragUsed": true,
     "ragDegraded": false,
@@ -260,7 +260,7 @@
     "confidence": 0.72,
     "evidence": ["hikari_pending=120", "SQLTransientConnectionException"],
     "confidenceNote": "该置信度由模型给出，属于主观估计，并非经过统计校准的概率。",
-    "model": "qwen-plus",
+    "model": "qwen4-max",
     "elapsedMs": 3120,
     "ragUsed": true,
     "ragDegraded": false,

@@ -14,7 +14,7 @@ public class AiProperties {
 
     private String apiKey;
 
-    private String model = "qwen-plus";
+    private String model = "qwen4-max";
 
     /** 连接超时（毫秒） */
     private int connectTimeout = 5000;

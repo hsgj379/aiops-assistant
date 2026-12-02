@@ -1,6 +1,8 @@
 package com.aiops.assistant.service.impl;
 
+import com.aiops.assistant.common.DiagnosisBackoff;
 import com.aiops.assistant.common.NotFoundException;
+import com.aiops.assistant.config.DiagnosisProperties;
 import com.aiops.assistant.dto.AiDiagnoseRequest;
 import com.aiops.assistant.dto.AiDiagnoseResponse;
 import com.aiops.assistant.dto.DiagnosisResultResponse;
@@ -22,45 +24,70 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.util.StringUtils;
 
+import java.io.IOException;
 import java.time.LocalDateTime;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.Executor;
 
 /**
- * AI 诊断实现。
+ * AI 诊断实现 —— 可靠任务模型。
  *
- * - 事务内只做 DiagnosisResult 的状态迁移；AI 调用在事务提交后执行，避免长事务阻塞。
- * - 并发防护：runDiagnosis 在取记录时使用 PESSIMISTIC_WRITE 锁，同一 diagnosisId 不会重复跑。
- * - 自动触发：监听 AlertFiringEvent，若告警没有 SUCCESS/PENDING 的诊断就新建并执行。
+ * <p>执行模型：
+ * <ol>
+ *   <li>所有入口（Scheduler / 事件唤醒 / 手动诊断 / 接口调用）统一走 {@link #executeDiagnosis}。</li>
+ *   <li>执行前通过条件 UPDATE 原子领取（PENDING → RUNNING，attempts+1，生成 claim_token）。</li>
+ *   <li>AI 调用在事务外进行；结果写回一律带 {@code status='RUNNING' AND claim_token=:token} 条件（fencing）。</li>
+ *   <li>token 失效（被超时重置或被其他 Worker 重新领取）时，旧 Worker 的结果被丢弃，不覆盖任何状态。</li>
+ * </ol>
  */
 @Service
 public class DiagnosisServiceImpl implements DiagnosisService {
 
     private static final Logger log = LoggerFactory.getLogger(DiagnosisServiceImpl.class);
 
-    /** 认为"已成功/正在运行/等待运行"的状态集合 —— 避免重复触发自动诊断。 */
-    private static final List<String> AUTO_DIAGNOSIS_SKIP_STATUSES = Arrays.asList(
-            "SUCCESS", "RUNNING", "PENDING");
+    /** 活跃状态 —— 同一告警最多一个活跃诊断。 */
+    public static final List<String> ACTIVE_STATUSES = Collections.unmodifiableList(
+            Arrays.asList("PENDING", "RUNNING"));
+
+    /** 仅 PENDING 需要唤醒执行。 */
+    private static final List<String> WAKE_STATUSES = Collections.singletonList("PENDING");
+
+    private static final String MAX_ATTEMPTS_MESSAGE = "达到最大执行次数，任务终止";
 
     private final DiagnosisResultRepository diagnosisResultRepository;
     private final AlertRepository alertRepository;
     private final AiService aiService;
     private final ObjectMapper objectMapper;
+    private final DiagnosisProperties props;
+    private final TransactionTemplate txTemplate;
+    private final Executor diagnosisExecutor;
 
     public DiagnosisServiceImpl(DiagnosisResultRepository diagnosisResultRepository,
                                 AlertRepository alertRepository,
                                 AiService aiService,
-                                ObjectMapper objectMapper) {
+                                ObjectMapper objectMapper,
+                                DiagnosisProperties props,
+                                TransactionTemplate txTemplate,
+                                Executor diagnosisExecutor) {
         this.diagnosisResultRepository = diagnosisResultRepository;
         this.alertRepository = alertRepository;
         this.aiService = aiService;
         this.objectMapper = objectMapper;
+        this.props = props;
+        this.txTemplate = txTemplate;
+        this.diagnosisExecutor = diagnosisExecutor;
     }
 
     // =================================================================
-    // 公共 API
+    // 公共 API —— 保留接口签名
     // =================================================================
 
     @Override
@@ -72,67 +99,48 @@ public class DiagnosisServiceImpl implements DiagnosisService {
         if (existing != null) {
             return DiagnosisResultResponse.from(existing);
         }
-        DiagnosisResult dr = new DiagnosisResult();
-        dr.setAlertId(alertId);
-        dr.setSource("AUTO");
-        dr.setStatus("PENDING");
-        return DiagnosisResultResponse.from(diagnosisResultRepository.save(dr));
+        diagnosisResultRepository.insertPendingIfAbsent(alertId, null, "AUTO", props.getMaxAttempts());
+        DiagnosisResult dr = diagnosisResultRepository.findFirstByAlertIdOrderByCreatedAtDesc(alertId)
+                .orElseThrow(() -> new NotFoundException("诊断任务创建失败: alertId=" + alertId));
+        return DiagnosisResultResponse.from(dr);
     }
 
+    /**
+     * 手动重新诊断。
+     *
+     * <p>通过 {@code INSERT ... ON DUPLICATE KEY UPDATE id=id} + 唯一约束原子创建：
+     * 该告警没有活跃任务时插入 PENDING，已有 PENDING/RUNNING 时保持原任务不变，
+     * 随后统一查询并返回当前活跃任务。
+     *
+     * <p>返回值语义：MySQL Connector/J 默认 {@code useAffectedRows=false}（CLIENT_FOUND_ROWS），
+     * “重复无变更”也可能返回 1，因此不依赖影响行数区分新建 / 复用。
+     * 真实数据库异常（NOT NULL、字段越界等）会直接抛出，由全局异常处理器返回错误。
+     */
     @Override
     @Transactional
     public DiagnosisResultResponse manualDiagnose(Long alertId, Long userId) {
         Alert alert = alertRepository.findById(alertId)
                 .orElseThrow(() -> new NotFoundException("告警不存在"));
 
-        DiagnosisResult dr = new DiagnosisResult();
-        dr.setAlertId(alert.getId());
-        dr.setCreatorId(userId);
-        dr.setSource("MANUAL");
-        dr.setStatus("PENDING");
-        dr = diagnosisResultRepository.save(dr);
-        // 事务提交后异步执行（publish 用 ApplicationEventPublisher 或直接 @Async）
-        runDiagnosisAsync(dr.getId());
+        diagnosisResultRepository.insertPendingIfAbsent(
+                alert.getId(), userId, "MANUAL", props.getMaxAttempts());
+
+        DiagnosisResult dr = diagnosisResultRepository
+                .findFirstByAlertIdAndStatusInOrderByCreatedAtDesc(alert.getId(), ACTIVE_STATUSES)
+                .orElseThrow(() -> new NotFoundException("诊断任务创建失败: alertId=" + alertId));
+
+        log.info("手动诊断任务已就绪（新建或复用已有活跃任务）: alertId={}, diagnosisId={}, status={}",
+                alertId, dr.getId(), dr.getStatus());
+        wakeAfterCommit(dr.getId());
         return DiagnosisResultResponse.from(dr);
     }
 
+    /**
+     * 接口方法：执行诊断。与其他入口共用同一领取机制。
+     */
     @Override
-    @Transactional
     public void runDiagnosis(Long diagnosisId) {
-        DiagnosisResult dr = diagnosisResultRepository.findById(diagnosisId)
-                .orElseThrow(() -> new NotFoundException("诊断记录不存在"));
-
-        Long alertId = dr.getAlertId();
-        Alert alert = alertRepository.findById(alertId)
-                .orElseThrow(() -> new NotFoundException("关联告警不存在"));
-
-        // 状态迁移到 RUNNING —— saveAndFlush 立即落盘，让并发 runDiagnosis 进来时能读到最新状态
-        dr.setStatus("RUNNING");
-        dr.setAttempts((dr.getAttempts() == null ? 0 : dr.getAttempts()) + 1);
-        dr.setStartedAt(LocalDateTime.now());
-        dr.setErrorMessage(null);
-        dr.setErrorCode(null);
-        dr = diagnosisResultRepository.saveAndFlush(dr);
-
-        try {
-            AiDiagnoseRequest request = buildRequest(alert);
-            long start = System.currentTimeMillis();
-            AiDiagnoseResponse response = aiService.diagnose(request, null);
-            long elapsed = System.currentTimeMillis() - start;
-
-            // 重新读一下防止 saveAndFlush 之后实体有变化
-            dr = diagnosisResultRepository.findById(dr.getId()).get();
-            fillSuccess(dr, response, (int) elapsed);
-            diagnosisResultRepository.saveAndFlush(dr);
-            log.info("AI 诊断成功: diagnosisId={}, alertId={}, model={}, elapsedMs={}, ragHit={}",
-                    dr.getId(), alertId, response.getModel(), elapsed, response.isRagUsed());
-        } catch (Exception ex) {
-            dr = diagnosisResultRepository.findById(dr.getId()).get();
-            fillFailed(dr, ex);
-            diagnosisResultRepository.saveAndFlush(dr);
-            log.warn("AI 诊断失败: diagnosisId={}, alertId={}, error={}",
-                    dr.getId(), alertId, ex.getMessage(), ex);
-        }
+        executeDiagnosis(diagnosisId);
     }
 
     @Override
@@ -149,59 +157,186 @@ public class DiagnosisServiceImpl implements DiagnosisService {
     }
 
     // =================================================================
-    // 事件监听 —— 告警 FIRING 后异步自动诊断
+    // 统一执行入口
+    // =================================================================
+
+    /** 异步提交入口 —— Scheduler / 手动诊断 / 事件唤醒统一使用。 */
+    public void executeDiagnosisAsync(Long diagnosisId) {
+        diagnosisExecutor.execute(() -> {
+            try {
+                executeDiagnosis(diagnosisId);
+            } catch (Exception ex) {
+                log.error("executeDiagnosis 外层异常: id={}, err={}", diagnosisId, ex.getMessage(), ex);
+            }
+        });
+    }
+
+    /**
+     * 统一执行入口：只有成功领取（拿到本次 claim_token）的 Worker 才会调用 AI。
+     * 遇到 RUNNING 不再直接执行；未领取到任务直接退出。
+     */
+    public void executeDiagnosis(Long diagnosisId) {
+        String token = UUID.randomUUID().toString();
+        Boolean claimed;
+        try {
+            claimed = txTemplate.execute(status -> {
+                LocalDateTime now = LocalDateTime.now();
+                int rows = diagnosisResultRepository.claimPending(diagnosisId, token, now);
+                if (rows == 1) {
+                    return Boolean.TRUE;
+                }
+                // 领取失败：可能存在次数已耗尽的 PENDING，需要收敛为 FAILED
+                int failed = diagnosisResultRepository.failExhaustedPending(
+                        diagnosisId, MAX_ATTEMPTS_MESSAGE, now);
+                if (failed == 1) {
+                    log.warn("诊断任务达到最大执行次数，标记 FAILED: id={}", diagnosisId);
+                }
+                return Boolean.FALSE;
+            });
+        } catch (Exception ex) {
+            log.error("executeDiagnosis 领取阶段异常: id={}", diagnosisId, ex);
+            return;
+        }
+
+        if (!Boolean.TRUE.equals(claimed)) {
+            log.info("未获得诊断任务执行权，跳过: id={}", diagnosisId);
+            return;
+        }
+
+        DiagnosisResult snapshot = diagnosisResultRepository.findById(diagnosisId).orElse(null);
+        if (snapshot == null) {
+            log.warn("领取后任务记录不存在: id={}", diagnosisId);
+            return;
+        }
+        Long alertId = snapshot.getAlertId();
+        Alert alert = alertRepository.findById(alertId).orElse(null);
+        if (alert == null) {
+            finishWithFailure(diagnosisId, token, snapshot.getAttempts(),
+                    new NotFoundException("告警不存在: " + alertId), false);
+            return;
+        }
+
+        AiDiagnoseRequest request = buildRequest(alert);
+        long start = System.currentTimeMillis();
+        try {
+            AiDiagnoseResponse response = aiService.diagnose(request, null);
+            long elapsed = System.currentTimeMillis() - start;
+            finishWithSuccess(diagnosisId, token, response, (int) elapsed);
+        } catch (Exception ex) {
+            long elapsed = System.currentTimeMillis() - start;
+            boolean retryable = isRetryableException(ex);
+            finishWithFailure(diagnosisId, token, snapshot.getAttempts(), ex, retryable);
+            log.warn("AI 诊断失败: id={}, alert={}, retryable={}, err={}, ms={}",
+                    diagnosisId, alertId, retryable, ex.getMessage(), elapsed, ex);
+        }
+    }
+
+    // =================================================================
+    // 结果写回（fencing）
+    // =================================================================
+
+    private void finishWithSuccess(Long id, String token, AiDiagnoseResponse response, int elapsedMs) {
+        int rows = txTemplate.execute(status -> diagnosisResultRepository.completeSuccess(
+                id, token,
+                response.getSummary(),
+                toJson(response.getPossibleCauses()),
+                toJson(response.getEvidence()),
+                toJson(response.getTroubleshootingSteps()),
+                toJson(response.getRecommendations()),
+                response.getModel(),
+                response.isRagUsed(),
+                toJson(response.getSources()),
+                null,
+                null,
+                elapsedMs,
+                LocalDateTime.now()));
+
+        if (rows == 1) {
+            log.info("AI 诊断成功: id={}, model={}, ms={}, rag={}",
+                    id, response.getModel(), elapsedMs, response.isRagUsed());
+        } else {
+            log.warn("诊断结果被丢弃：claim_token 已失效或任务已被接管（不覆盖新结果）: id={}", id);
+        }
+    }
+
+    private void finishWithFailure(Long id, String token, Integer attempts, Exception ex, boolean retryable) {
+        int attemptValue = attempts == null ? 1 : Math.max(1, attempts);
+        String message = ex.getMessage() == null ? ex.getClass().getSimpleName() : ex.getMessage();
+        String errorCode = ex.getClass().getSimpleName();
+
+        Integer updated = txTemplate.execute(status -> {
+            LocalDateTime now = LocalDateTime.now();
+            if (retryable) {
+                long backoffMs = DiagnosisBackoff.compute(props.getRetryBackoffBaseMs(), attemptValue);
+                LocalDateTime nextRetryAt = now.plusNanos(backoffMs * 1_000_000L);
+                int retryRows = diagnosisResultRepository.completeFailureRetry(
+                        id, token, nextRetryAt, message, errorCode, now);
+                if (retryRows == 1) {
+                    return 1;
+                }
+                // token 有效但次数已耗尽 → 收敛为终态失败
+                return diagnosisResultRepository.completeFailureFinal(id, token, message, errorCode, now);
+            }
+            return diagnosisResultRepository.completeFailureFinal(id, token, message, errorCode, now);
+        });
+
+        if (updated == null || updated == 0) {
+            log.warn("诊断失败结果被丢弃：claim_token 已失效或任务已被接管（不覆盖新状态）: id={}", id);
+        }
+    }
+
+    /**
+     * 临时网络错误、超时、限流（429）、服务端错误（5xx）可重试；
+     * JSON 解析、客户端错误（4xx）、参数校验失败不应重试。
+     */
+    private static boolean isRetryableException(Exception ex) {
+        String name = ex.getClass().getSimpleName();
+        String msg = ex.getMessage() == null ? "" : ex.getMessage().toLowerCase();
+        if (name.contains("JsonMapping") || name.contains("JsonParse")) return false;
+        if (msg.contains("401") || msg.contains("403") || msg.contains("404") || msg.contains("422")) return false;
+        return msg.contains("timeout") || msg.contains("connect") || msg.contains("refused")
+            || msg.contains("429") || msg.contains("500") || msg.contains("502") || msg.contains("503")
+            || msg.contains("504") || msg.contains("connection reset") || msg.contains("broken pipe")
+            || ex instanceof IOException;
+    }
+
+    // =================================================================
+    // 事件监听 —— 任务已在 Alert 事务内落库，这里仅做唤醒
     // =================================================================
 
     /**
-     * 事务提交后、异步触发自动诊断。
-     * 如果该告警已有 SUCCESS / RUNNING / PENDING 状态的诊断，则跳过避免重复调用 AI。
+     * 事务提交后唤醒 Worker。任务创建已由 AlertServiceImpl 在同一业务事务内完成，
+     * 本监听器不创建任务；即使事件丢失，DB 中的 PENDING 任务也会被 Scheduler 扫描恢复。
      */
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     @Async("diagnosisExecutor")
     public void onAlertFiring(AlertFiringEvent event) {
-        Long alertId = event.getAlertId();
-        long active = diagnosisResultRepository.countByAlertIdAndStatusIn(alertId, AUTO_DIAGNOSIS_SKIP_STATUSES);
-        if (active > 0) {
-            log.info("跳过自动诊断：告警 {} 已有活跃诊断（count={}）", alertId, active);
-            return;
-        }
         try {
-            DiagnosisResult dr = new DiagnosisResult();
-            dr.setAlertId(alertId);
-            dr.setSource("AUTO");
-            dr.setStatus("PENDING");
-            dr = diagnosisResultRepository.saveAndFlush(dr);
-            runDiagnosisAsync(dr.getId());
+            diagnosisResultRepository
+                    .findFirstByAlertIdAndStatusInOrderByCreatedAtDesc(event.getAlertId(), WAKE_STATUSES)
+                    .ifPresent(dr -> executeDiagnosisAsync(dr.getId()));
         } catch (Exception ex) {
-            log.error("自动诊断创建失败: alertId={}, error={}", alertId, ex.getMessage(), ex);
+            log.warn("告警唤醒诊断失败（将由 Scheduler 兜底）: alertId={}, err={}",
+                    event.getAlertId(), ex.getMessage());
         }
     }
 
     // =================================================================
-    // 内部：状态迁移 + 请求构造
+    // 内部工具
     // =================================================================
 
-    private void fillSuccess(DiagnosisResult dr, AiDiagnoseResponse response, int elapsedMs) {
-        dr.setStatus("SUCCESS");
-        dr.setConclusion(response.getSummary());
-        dr.setPossibleCauses(toJson(response.getPossibleCauses()));
-        dr.setEvidence(toJson(response.getEvidence()));
-        dr.setSteps(toJson(response.getTroubleshootingSteps()));
-        dr.setSuggestions(toJson(response.getRecommendations()));
-        dr.setModel(response.getModel());
-        dr.setRagHit(response.isRagUsed());
-        dr.setRagRefs(toJson(response.getSources()));
-        dr.setDurationMs(elapsedMs);
-        dr.setErrorMessage(null);
-        dr.setErrorCode(null);
-        dr.setEndedAt(LocalDateTime.now());
-    }
-
-    private void fillFailed(DiagnosisResult dr, Exception ex) {
-        dr.setStatus("FAILED");
-        dr.setErrorMessage(ex.getMessage() == null ? ex.getClass().getSimpleName() : ex.getMessage());
-        dr.setErrorCode(ex.getClass().getSimpleName());
-        dr.setEndedAt(LocalDateTime.now());
+    /** 事务提交后再唤醒执行；当前无事务则立即提交。 */
+    private void wakeAfterCommit(Long diagnosisId) {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    executeDiagnosisAsync(diagnosisId);
+                }
+            });
+        } else {
+            executeDiagnosisAsync(diagnosisId);
+        }
     }
 
     private AiDiagnoseRequest buildRequest(Alert alert) {
@@ -248,19 +383,5 @@ public class DiagnosisServiceImpl implements DiagnosisService {
             }
         }
         return null;
-    }
-
-    /**
-     * 为避免在事件监听器里直接调用事务方法（可能绕过 REQUIRES_NEW 的嵌套传播行为问题），
-     * 用独立 Async 方法：事务提交后才被 Spring 调度执行。
-     * 注意：runDiagnosis 本身需要在事务里更新状态，因此 runDiagnosis 内部会自己 saveAndFlush。
-     */
-    @Async("diagnosisExecutor")
-    public void runDiagnosisAsync(Long diagnosisId) {
-        try {
-            runDiagnosis(diagnosisId);
-        } catch (Exception ex) {
-            log.error("异步诊断失败: diagnosisId={}, error={}", diagnosisId, ex.getMessage(), ex);
-        }
     }
 }
