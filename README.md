@@ -1,6 +1,24 @@
 # AIOps 智能运维助手
 
-> 一个基于 Spring Boot + Vue 3 的运维知识库与 AI 故障诊断平台：把 Markdown 运维文档索引为可检索的向量知识，结合现场告警 / 日志 / 指标，提供带来源引用的自然语言问答与结构化故障诊断。
+**AI 故障诊断平台 · 个人独立开发项目**
+
+[![CI](https://github.com/hsgj379/aiops-assistant/actions/workflows/ci.yml/badge.svg)](https://github.com/hsgj379/aiops-assistant/actions/workflows/ci.yml)
+![Java](https://img.shields.io/badge/Java-8-blue)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-2.7.18-6DB33F)
+![Vue](https://img.shields.io/badge/Vue-3-42B883)
+![License](https://img.shields.io/badge/License-MIT-green)
+
+> 把散落的运维文档变成可检索的私有向量知识库，结合现场告警与日志，用大模型输出**带来源引用的问答**与**结构化故障诊断**。
+
+![工作台](docs/images/02-demo-dashboard.jpg)
+
+## 三个看点
+
+1. **RAG 不是调个接口就完**：Markdown 分块 → 百炼 Embedding → Qdrant 检索，检索侧做相似度阈值 + revision 一致性 + MySQL 回查三重过滤，`sources` 只含真正进入上下文的片段，外部依赖故障时降级为普通问答而不是编造引用。
+2. **可靠性是主线**：索引用自增任务 ID 作 revision，新版本全部分块入库后才原子切换，更新期间旧版本持续可检索；失败分类落库 + 重试 + 补偿扫描，重启后自动恢复中断任务。
+3. **能接进真实运维流程**：Alertmanager Webhook（HMAC 验签）→ 告警按服务/时间窗聚合成 Incident → AI 自动诊断，同时用 Python MCP Server 把 6 个只读能力暴露给任意 MCP 客户端。
+
+> **范围说明**：本项目是个人技术实践，本地全链路真实跑通（真实 MySQL 8 / Qdrant / 阿里云百炼），**未部署生产、未对外提供服务**；Redis、RabbitMQ 仅完成 Compose 编排，业务代码尚未接入。完整边界见文末「当前范围与已知限制」。
 
 ## 项目简介
 
@@ -32,13 +50,12 @@
 | 组件 | 版本 | 说明 |
 |---|---|---|
 | 后端 | Spring Boot 2.7.18 | Java 8，JPA（`ddl-auto=validate`）+ Actuator |
-| 数据库 | MySQL 8.0.26（要求 8.0+） | **本机安装，不由 Docker Compose 管理**；utf8mb4，应用账户 aiops；诊断任务持久化在 `diagnosis_results` |
-| 缓存 | Redis 7.2 | Docker Compose 已编排、pom 依赖已引入；**当前业务代码尚未使用**，**本次真实演示未启动**（为后续会话 / 缓存预留） |
-| 消息队列 | RabbitMQ 3.13 | Docker Compose 已编排、pom 依赖已引入；**当前业务代码尚未使用**（Diagnosis 也不经过 RabbitMQ），**本次真实演示未启动**（为后续异步任务预留） |
+| 数据库 | MySQL 8.0+ | 本机安装，不由 Docker Compose 管理；utf8mb4，13 张表；诊断任务持久化在 `diagnosis_results` |
 | 向量库 | Qdrant 1.12.4 | Docker REST API，`aiops_knowledge_v1`，1024 维 Cosine |
 | LLM | 阿里云百炼 DashScope | Chat + Embedding（qwen4-max / text-embedding-v4），OpenAI 兼容 API |
 | 前端 | Vue 3 + Vite + TypeScript + Element Plus + Pinia + Axios + markdown-it + ECharts | dev 端口 5173，`vue-tsc` 类型检查 + `vite build` 通过 |
 | MCP | Python 3.12+ / mcp 1.12.1 | `aiops-mcp/` 提供 6 个 Tool，通过 HTTP 调用 Spring Boot 后端 |
+| 预留组件 | Redis 7.2 / RabbitMQ 3.13 | Compose 已编排、依赖已引入，业务代码暂未接入（原因见「当前范围」） |
 
 ## 系统架构概览
 
@@ -60,6 +77,7 @@
 
 - **可靠索引**：Markdown 保存与索引任务同事务落库，事务提交后才异步分块 / Embedding / 写 Qdrant（外部调用始终在数据库事务之外）；失败按 `maxAttempts` 重试，服务重启后由补偿扫描恢复中断任务。
 - **检索一致性**：通过 `activeRevision` 原子切换新旧版本——新版本全部写入成功才对外可见，更新过程中旧版本持续可检索；旧版本清理只处理严格更旧的 revision。
+- **确定性 Point ID**：由 `knowledgeId / revision / chunkIndex` 生成 UUID，重试执行 upsert 不产生重复 Point。
 - **安全降级**：Embedding / Qdrant 故障时 AI 请求安全降级为普通问答（`ragDegraded=true`），不伪造引用；指定他人知识库仍返回 404。
 - **Prompt 注入防护**：用户输入与检索片段均被显式标记为「不可信参考数据」，系统提示词要求模型不得执行其中指令、不得伪造来源或泄露系统 Prompt。
 - **诊断可靠执行**：诊断任务持久化在 MySQL `diagnosis_results`，通过 `claim_token` 执行所有权 + 条件更新 fencing + `maxAttempts` 重试 + Scheduler 超时恢复，应用重启或 Worker 失联后可继续收敛；同一告警最多一个活跃任务。
@@ -96,9 +114,9 @@ aiops-assistant/
 │       └── views/         # auth / dashboard / knowledge / search / ai / alerts / history / user / error
 ├── docs/                  # 文档（architecture / deployment / rag-design / api / database-review）
 ├── aiops-mcp/             # Python MCP Server（6 Tools，基于官方 mcp 1.12.1）
+├── test-data/             # 示例知识库文档（sample-mysql-conn-pool.md，可直接粘贴体验）
 ├── deploy/                # 部署占位目录（暂为空）
 ├── sql/                   # 额外 SQL 脚本占位目录（暂为空）
-├── test-data/             # 测试数据占位目录（暂为空）
 ├── docker-data/           # Docker Compose 数据卷（已 gitignore）
 ├── docker-compose.yml     # Redis / RabbitMQ / Qdrant（MySQL 不由 Compose 管理）
 ├── .env.example           # Compose 环境变量示例（无真实密码）
@@ -179,7 +197,11 @@ npm run dev
 # 浏览器访问 http://127.0.0.1:5173
 ```
 
-**6）健康检查**
+**6）跑通一次链路**（可选）
+
+注册登录 → 新建知识库 → 把 [`test-data/sample-mysql-conn-pool.md`](test-data/sample-mysql-conn-pool.md) 的正文粘进正文框 → 等待索引状态变为 `INDEXED` → 在 `/search` 提问「MySQL 连接池耗尽时应该检查哪些指标？」查看召回片段与相似度。
+
+**7）健康检查**
 
 ```powershell
 curl.exe http://127.0.0.1:8080/api/health
@@ -222,44 +244,55 @@ qwen-plus（历史截图）模型 + DashScope，RAG 已引用 5 个知识库片�
 ![AI Diagnosis](docs/images/08-demo-ai-diagnosis.jpg)
 CRITICAL 级别，15625ms，5 条可能原因 + 9 条证据 + 5 步排查 + 5 条处理建议。
 
-## 测试与验证
+## 测试与持续集成
 
-- **单元测试**：`Set-Location aiops-server; mvn test`。默认执行 **107 个单元测试**（JUnit 5 + Mockito，不连接真实 MySQL、不调用 DashScope）。
-- **真实 MySQL 8 集成测试**：`DiagnosisReliabilityMySqlIT` 共 **10 个用例**（并发领取、并发创建、事务一致性、fencing、maxAttempts 闭环）。该类命名为 `*IT`，**不在** `mvn test` 默认范围内；需要独立 MySQL 8 实例，并通过 `IT_MYSQL_URL` / `IT_MYSQL_USERNAME` / `IT_MYSQL_PASSWORD` 注入连接信息后显式执行：
+**CI（GitHub Actions，[`.github/workflows/ci.yml`](.github/workflows/ci.yml)）**：每次 push / PR 到 `main` 自动执行两个 job——后端 `mvn -B test`（JDK 8）与前端 `npm ci && npm run build`（Node 20，含 `vue-tsc --noEmit` 类型检查）。两者都不依赖外部服务。
 
-  ```powershell
-  Set-Location aiops-server
-  $env:IT_MYSQL_URL = "jdbc:mysql://127.0.0.1:33306/aiops_it?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai"
-  $env:IT_MYSQL_USERNAME = "it_user"
-  $env:IT_MYSQL_PASSWORD = "it_pass"
-  mvn -Dtest=DiagnosisReliabilityMySqlIT test
-  ```
+**单元测试**：`Set-Location aiops-server; mvn test`，JUnit 5 + Mockito，不连接真实 MySQL、不调用 DashScope、不启动 Spring 容器。
 
-  > 集成测试会清空 `diagnosis_results` 与 `alerts`，**严禁**连接开发库或生产库。未使用 Testcontainers 的原因（JDK 8 下 Testcontainers 1.19.8 与 Docker 29 API 不兼容）及完整说明见 [docs/deployment.md](docs/deployment.md#9-测试与集成测试)。
-- **前端构建**：`Set-Location aiops-web; npm run build`（`vue-tsc --noEmit` 类型检查 + `vite build`）通过。
-- **端到端验收**：开发阶段进行过接口层与浏览器 UI 层的手工验收；**仓库内未留存正式验收记录文件**，具体用例数量与结果以实际运行 / 本地记录为准，本文不给出未经留存的精确数字。
+**真实 MySQL 8 集成测试**：`DiagnosisReliabilityMySqlIT` 共 **10 个用例**（并发领取、并发创建、事务一致性、fencing、maxAttempts 闭环）。该类命名为 `*IT`，**不在** `mvn test` 与 CI 默认范围内；需要独立 MySQL 8 实例，并通过 `IT_MYSQL_URL` / `IT_MYSQL_USERNAME` / `IT_MYSQL_PASSWORD` 注入连接信息后显式执行：
+
+```powershell
+Set-Location aiops-server
+$env:IT_MYSQL_URL = "jdbc:mysql://127.0.0.1:33306/aiops_it?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai"
+$env:IT_MYSQL_USERNAME = "it_user"
+$env:IT_MYSQL_PASSWORD = "it_pass"
+mvn -Dtest=DiagnosisReliabilityMySqlIT test
+```
+
+> 集成测试会清空 `diagnosis_results` 与 `alerts`，**严禁**连接开发库或生产库。未使用 Testcontainers 的原因（JDK 8 下 Testcontainers 1.19.8 与 Docker 29 API 不兼容）及完整说明见 [docs/deployment.md](docs/deployment.md#9-测试与集成测试)。
+
+**前端构建**：`Set-Location aiops-web; npm run build`（`vue-tsc --noEmit` 类型检查 + `vite build`）通过。
+
+**端到端验收**：开发阶段进行过接口层与浏览器 UI 层的手工验收，截图见上；**仓库内未留存正式验收记录文件**，具体用例数量与结果以实际运行记录为准，本文不给出未经留存的精确数字。
 
 ## 文档索引
 
 | 文档 | 内容 |
 |---|---|
 | [docs/architecture.md](docs/architecture.md) | 系统总体架构、RAG 索引流程、RAG 检索与 AI 诊断流程（Mermaid） |
-| [docs/deployment.md](docs/deployment.md) | 完整安装、环境变量、Profile 切换、端口与安全说明 |
 | [docs/rag-design.md](docs/rag-design.md) | 索引机制、revision、重试、恢复、检索设计 |
+| [docs/deployment.md](docs/deployment.md) | 完整安装、环境变量、Profile 切换、端口与安全说明 |
 | [docs/api.md](docs/api.md) | 接口清单与请求 / 响应示例 |
 | [docs/database-review.md](docs/database-review.md) | 数据库设计审查 |
 
-## 已知限制
+## 当前范围与已知限制
 
-- **告警 / 诊断历史已实现**：后端 `/api/alerts`、`/api/diagnoses`、`/api/incidents` 与前端页面已打通；自动诊断的 `creator_id` 为空，`/api/diagnoses` 按用户过滤时只展示手动诊断，单告警详情仍可查看其最新诊断。
-- **MCP Server 已实现但未纳入 Maven 自动化测试**：`aiops-mcp/` 提供 6 个 Tool；`diagnose_alert` 为同步调用，不经过 Diagnosis 的 `claim_token` / 重试 / 恢复链路。
-- **AI 对话为单轮**：`POST /api/ai/chat` 当前不保存会话历史、不做多轮上下文，每次请求独立。
-- **Redis / RabbitMQ 未接入业务**：Compose 已编排、依赖已引入，但当前业务逻辑未使用；RAG 索引与 Diagnosis 执行均采用 MySQL 持久化 + 应用内线程池 + 补偿扫描（Diagnosis 不经过 RabbitMQ）。
+**未接入的能力**
+
+- **Redis / RabbitMQ 未接入业务**：Compose 已编排、pom 依赖已引入，当前业务逻辑未使用；RAG 索引与 Diagnosis 执行均采用 MySQL 持久化 + 应用内线程池 + 补偿扫描（Diagnosis 不经过 RabbitMQ）。后续接入点：多轮会话缓存、异步诊断队列。
+- **AI 对话为单轮**：`POST /api/ai/chat` 不保存会话历史、不做多轮上下文，每次请求独立。
 - **索引为单实例异步**：`KnowledgeIndexWorker` 使用本地线程池，未做跨实例分布式调度；跨实例旧 revision 清理依赖单调 revision 边界设计。
 - **未做多节点部署压测**；百炼真实 429 限流与上游超时未主动制造，仅由单元测试覆盖映射逻辑。
+- **容器化未完成**：后端本身尚未 Docker 化，`deploy/`、`sql/` 为占位目录；CI 目前只覆盖单测与前端构建，未包含镜像打包与部署。
+
+**已知缺陷**
+
+- **自动诊断的 `creator_id` 为空**：`/api/diagnoses` 按用户过滤时只展示手动诊断；单告警详情仍可查看其最新诊断。
+- **MCP Server 未纳入自动化测试**：`aiops-mcp/` 提供 6 个 Tool；`diagnose_alert` 为同步调用，不经过 Diagnosis 的 `claim_token` / 重试 / 恢复链路。
 - **Markdown 仅支持文档级编辑**：无富文本 / 附件上传 / 版本对比 UI。
 
-## 下一阶段
+## Roadmap
 
 - [x] 阶段 1 — 环境检查与骨架
 - [x] 阶段 2 — 后端骨架 + 中间件编排 + 核心 DDL
@@ -269,4 +302,10 @@ CRITICAL 级别，15625ms，5 条可能原因 + 9 条证据 + 5 步排查 + 5 �
 - [x] 阶段 4B — 私有知识库 + Markdown 分块 + Embedding + Qdrant + RAG Chat/Diagnose（真实百炼、MySQL、Qdrant、故障恢复与双用户验收通过）
 - [x] 阶段 5 — Vue 3 前端完整开发 + 后端业务集成（真实接口对接，无 Mock）
 - [x] 阶段 6 — Python MCP Server（6 Tools，HTTP 调用后端）
-- [ ] 阶段 7 — Docker 化后端 + 全链路 Compose + CI/CD
+- [x] 阶段 7（部分）— GitHub Actions CI：后端单测 + 前端类型检查与构建
+- [ ] 阶段 7（剩余）— 后端 Docker 化、全链路 Compose、镜像发布
+- [ ] 阶段 8 — AI 对话多轮上下文与 Redis 会话缓存
+
+## License
+
+[MIT](LICENSE)

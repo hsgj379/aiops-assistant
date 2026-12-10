@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend · mvn test (JDK 8)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 8
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '8'
+          cache: maven
+
+      # 单元测试全部基于 Mockito，不连接 MySQL / Qdrant，不调用百炼
+      - name: Unit tests
+        working-directory: aiops-server
+        run: mvn -B -ntp test
+
+  frontend:
+    name: Frontend · vue-tsc + vite build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: aiops-web/package-lock.json
+
+      - name: Install dependencies
+        working-directory: aiops-web
+        run: npm ci
+
+      # build 脚本内含 vue-tsc --noEmit 类型检查
+      - name: Type check & build
+        working-directory: aiops-web
+        run: npm run build
