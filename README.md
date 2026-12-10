@@ -3,6 +3,7 @@
 **AI 故障诊断平台 · 个人独立开发项目**
 
 [![CI](https://github.com/hsgj379/aiops-assistant/actions/workflows/ci.yml/badge.svg)](https://github.com/hsgj379/aiops-assistant/actions/workflows/ci.yml)
+[![Docker](https://github.com/hsgj379/aiops-assistant/actions/workflows/docker.yml/badge.svg)](https://github.com/hsgj379/aiops-assistant/actions/workflows/docker.yml)
 ![Java](https://img.shields.io/badge/Java-8-blue)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-2.7.18-6DB33F)
 ![Vue](https://img.shields.io/badge/Vue-3-42B883)
@@ -209,6 +210,32 @@ curl.exe http://127.0.0.1:8080/api/health
 
 > 完整安装、全部环境变量、Profile 切换、端口与安全说明见 [docs/deployment.md](docs/deployment.md)。
 
+## Docker 运行
+
+后端提供多阶段构建镜像（[`aiops-server/Dockerfile`](aiops-server/Dockerfile)）：JDK 8 + Maven 构建 → JRE 8 Alpine 运行，非 root 用户，内置 `HEALTHCHECK` 探活 `/api/health`。
+
+推送到 `main` 或打 `v*` 标签时，[`.github/workflows/docker.yml`](.github/workflows/docker.yml) 自动构建并推送镜像到 GitHub Container Registry：
+
+```powershell
+docker pull ghcr.io/hsgj379/aiops-assistant:latest
+```
+
+本机构建与运行（MySQL 在宿主机，Qdrant 来自 Compose）：
+
+```powershell
+docker build -f aiops-server/Dockerfile -t aiops-server:local .
+
+docker run --rm -p 8080:8080 `
+  -e MYSQL_HOST=host.docker.internal -e MYSQL_PASSWORD="<你的MySQL密码>" `
+  -e QDRANT_URL=http://host.docker.internal:6333 `
+  -e JWT_SECRET="<32字节随机串>" `
+  -e DASHSCOPE_API_KEY="<你的百炼Key>" `
+  aiops-server:local
+```
+
+> 容器默认 `SPRING_PROFILES_ACTIVE=docker`，数据源指向 `host.docker.internal:3306`，Qdrant 可用 `QDRANT_URL` 覆盖为 Compose 网络内的 `http://qdrant:6333`；全部变量见 [docs/deployment.md](docs/deployment.md)。
+> 镜像标签：`latest` / `main`（默认分支）、`sha-<短哈希>`（每次提交）、`<version>`（打 `v1.2.3` 这类标签时）。
+
 ## 演示截图
 
 > 以下为 2026-12-01 本地完整跑通 9 步业务链路的真实运行截图（Spring Boot local profile + DashScope API + Qdrant 1.12.4 + Vue3 Vite dev server）。
@@ -284,7 +311,7 @@ mvn -Dtest=DiagnosisReliabilityMySqlIT test
 - **AI 对话为单轮**：`POST /api/ai/chat` 不保存会话历史、不做多轮上下文，每次请求独立。
 - **索引为单实例异步**：`KnowledgeIndexWorker` 使用本地线程池，未做跨实例分布式调度；跨实例旧 revision 清理依赖单调 revision 边界设计。
 - **未做多节点部署压测**；百炼真实 429 限流与上游超时未主动制造，仅由单元测试覆盖映射逻辑。
-- **容器化未完成**：后端本身尚未 Docker 化，`deploy/`、`sql/` 为占位目录；CI 目前只覆盖单测与前端构建，未包含镜像打包与部署。
+- **容器化未覆盖全链路**：后端镜像已可构建并自动发布（见「Docker 运行」），但 MySQL 仍依赖宿主机，`deploy/`、`sql/` 为占位目录，尚未编排 MySQL + 后端 + Qdrant 的一键 Compose；CI 不包含自动部署。
 
 **已知缺陷**
 
@@ -303,7 +330,8 @@ mvn -Dtest=DiagnosisReliabilityMySqlIT test
 - [x] 阶段 5 — Vue 3 前端完整开发 + 后端业务集成（真实接口对接，无 Mock）
 - [x] 阶段 6 — Python MCP Server（6 Tools，HTTP 调用后端）
 - [x] 阶段 7（部分）— GitHub Actions CI：后端单测 + 前端类型检查与构建
-- [ ] 阶段 7（剩余）— 后端 Docker 化、全链路 Compose、镜像发布
+- [x] 阶段 7（部分）— 后端 Docker 化与镜像自动发布（多阶段构建 + 非 root + HEALTHCHECK，推送 ghcr.io）
+- [ ] 阶段 7（剩余）— 全链路 Compose：MySQL + 后端 + Qdrant 一键拉起
 - [ ] 阶段 8 — AI 对话多轮上下文与 Redis 会话缓存
 
 ## License

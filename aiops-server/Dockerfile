@@ -1,0 +1,45 @@
+# =====================================================================
+# AIOps 后端镜像（多阶段构建）
+#   构建阶段：JDK 8 + Maven 打可执行 jar
+#   运行阶段：仅 JRE 8 + jar，非 root 运行
+# 构建上下文为仓库根目录：
+#   docker build -f aiops-server/Dockerfile -t aiops-server:local .
+# =====================================================================
+
+# ---------- 构建阶段 ----------
+FROM maven:3.9-eclipse-temurin-8 AS build
+WORKDIR /build
+
+# 先单独拷 pom 拉依赖：源码改动不会让这一层失效
+COPY aiops-server/pom.xml ./
+RUN mvn -B -ntp dependency:go-offline || true
+
+COPY aiops-server/src ./src
+RUN mvn -B -ntp -DskipTests package \
+    && cp target/aiops-server-*.jar /build/app.jar
+
+# ---------- 运行阶段 ----------
+FROM eclipse-temurin:8-jre-alpine
+
+# wget 用于 HEALTHCHECK，busybox 自带；时区保证日志时间与本地一致
+RUN apk add --no-cache tzdata \
+    && addgroup -S app \
+    && adduser -S -G app app
+
+WORKDIR /app
+COPY --from=build /build/app.jar /app/app.jar
+RUN chown -R app:app /app
+
+USER app
+
+ENV SPRING_PROFILES_ACTIVE=docker \
+    TZ=Asia/Shanghai \
+    JAVA_OPTS="-XX:+UseContainerSupport -XX:MaxRAMPercentage=75 -Duser.timezone=Asia/Shanghai"
+
+EXPOSE 8080
+
+# /api/health 在 SecurityConfig 中已放行，无需认证
+HEALTHCHECK --interval=30s --timeout=5s --start-period=90s --retries=3 \
+    CMD wget -q -O- http://127.0.0.1:8080/api/health || exit 1
+
+ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar /app/app.jar"]
