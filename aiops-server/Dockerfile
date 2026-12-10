@@ -11,12 +11,21 @@ FROM maven:3.9-eclipse-temurin-8 AS build
 WORKDIR /build
 
 # 先单独拷 pom 拉依赖：源码改动不会让这一层失效
+# settings.xml 把 central 指向镜像站，避免 CI 出口 IP 被 Maven Central 限流（429）
 COPY aiops-server/pom.xml ./
-RUN mvn -B -ntp dependency:go-offline || true
+COPY aiops-server/docker/maven-settings.xml /build/settings.xml
+RUN mvn -B -ntp -s /build/settings.xml dependency:go-offline || true
 
 COPY aiops-server/src ./src
-RUN mvn -B -ntp -DskipTests package \
-    && cp target/aiops-server-*.jar /build/app.jar
+
+# 网络抖动时最多重试 3 次，避免一次限流就整条流水线红
+RUN set -eux; \
+    for i in 1 2 3; do \
+        if mvn -B -ntp -s /build/settings.xml -DskipTests package; then break; fi; \
+        echo "maven package failed (attempt ${i}), retrying..."; \
+        sleep 20; \
+    done; \
+    cp target/aiops-server-*.jar /build/app.jar
 
 # ---------- 运行阶段 ----------
 FROM eclipse-temurin:8-jre-alpine

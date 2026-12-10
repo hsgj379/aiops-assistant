@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  仅用于 Docker 构建阶段：把 Maven Central 指向阿里云公共仓库。
+  原因：GitHub Runner 出口 IP 常被 Maven Central 限流（429 Too Many Requests），
+  导致父 POM 无法解析；镜像内构建不依赖仓库缓存，必须能稳定下载依赖。
+  本地构建/本地 Maven 不受影响，仍使用 ~/.m2 里的 settings.xml。
+-->
+<settings xmlns="http://maven.apache.org/SETTINGS/1.0.0"
+          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xsi:schemaLocation="http://maven.apache.org/SETTINGS/1.0.0 https://maven.apache.org/xsd/settings-1.0.0.xsd">
+
+    <mirrors>
+        <mirror>
+            <id>aliyun-public</id>
+            <name>Aliyun Public Repository</name>
+            <url>https://maven.aliyun.com/repository/public</url>
+            <!-- 只接管 central，其他仓库（如 milestone）保持原样 -->
+            <mirrorOf>central</mirrorOf>
+        </mirror>
+    </mirrors>
+
+</settings>
