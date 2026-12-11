@@ -43,7 +43,7 @@ USER app
 
 ENV SPRING_PROFILES_ACTIVE=docker \
     TZ=Asia/Shanghai \
-    JAVA_OPTS="-XX:+UseContainerSupport -XX:MaxRAMPercentage=75 -Duser.timezone=Asia/Shanghai"
+    JAVA_OPTS="-XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0 -Duser.timezone=Asia/Shanghai"
 
 EXPOSE 8080
 
