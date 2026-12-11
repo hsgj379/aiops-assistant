@@ -29,9 +29,23 @@ public interface DiagnosisResultRepository extends JpaRepository<DiagnosisResult
 
     Optional<DiagnosisResult> findFirstByAlertIdOrderByCreatedAtDesc(Long alertId);
 
-    Page<DiagnosisResult> findByCreatorIdOrderByCreatedAtDesc(Long creatorId, Pageable pageable);
+    /**
+     * 可见范围查询：{@code creator_id IS NULL}（Webhook 自动诊断，归系统）或归属当前用户。
+     *
+     * <p>与 {@code AlertRepository} / {@code IncidentRepository} 的可见性口径保持一致：
+     * 系统产生的记录对登录用户可见，他人的私有记录不可见。
+     */
+    @Query("SELECT d FROM DiagnosisResult d WHERE (d.creatorId IS NULL OR d.creatorId = :creatorId) " +
+           "ORDER BY d.createdAt DESC")
+    Page<DiagnosisResult> findVisibleByCreatorIdOrderByCreatedAtDesc(@Param("creatorId") Long creatorId,
+                                                                    Pageable pageable);
 
-    Page<DiagnosisResult> findByCreatorIdAndStatusOrderByCreatedAtDesc(Long creatorId, String status, Pageable pageable);
+    /** 可见范围查询 + 状态过滤，规则同上。 */
+    @Query("SELECT d FROM DiagnosisResult d WHERE (d.creatorId IS NULL OR d.creatorId = :creatorId) " +
+           "AND d.status = :status ORDER BY d.createdAt DESC")
+    Page<DiagnosisResult> findVisibleByCreatorIdAndStatusOrderByCreatedAtDesc(@Param("creatorId") Long creatorId,
+                                                                             @Param("status") String status,
+                                                                             Pageable pageable);
 
     long countByAlertIdAndStatusIn(Long alertId, List<String> statuses);
 

@@ -11,12 +11,20 @@ requires-python = ">=3.12"
 license = { text = "MIT" }
 dependencies = [
     "mcp==1.12.1",
+    # mcp 1.12.1 依赖 pydantic._internal._typing_extra.eval_type_backport，该符号在 pydantic 2.11+ 被移除
+    "pydantic>=2.7,<2.11",
     "requests>=2.31.0",
     "python-dotenv>=1.0.0",
 ]
 
 [project.scripts]
 aiops-mcp = "aiops_mcp.server:main"
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/aiops_mcp"]

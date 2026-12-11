@@ -42,7 +42,7 @@
 | AI 对话 | 普通对话 + 可选 RAG 增强，展示 `ragUsed` / `ragDegraded` / `sources` | ✅ 已实现 |
 | 故障诊断 | 结构化诊断（摘要 / 严重度 / 置信度 / 可能原因 / 排查步骤 / 建议 / 证据），可选 RAG | ✅ 已实现 |
 | 工作台 Dashboard | 知识库数量、索引状态分布环形图、最近知识库 | ✅ 已实现 |
-| 故障告警 / 诊断历史 | 告警列表 / 详情 / ACK / Resolve、手动重新诊断、诊断历史分页；前后端接口已打通 | ✅ 已实现 |
+| 故障告警 / 诊断历史 | 告警列表 / 详情 / ACK / Resolve、手动重新诊断、诊断历史分页；前后端接口已打通，可见性与告警一致（系统 `creator_id IS NULL` + 本人） | ✅ 已实现 |
 | 事件聚合（Incident） | 告警按服务 / 时间窗口聚合为事件，支持列表与详情 | ✅ 已实现 |
 | Python MCP Server | `aiops-mcp/` 基于官方 `mcp 1.12.1`，提供 6 个 Tool（知识检索、诊断、告警 / Incident 查询） | ✅ 已实现 |
 
@@ -273,9 +273,11 @@ CRITICAL 级别，15625ms，5 条可能原因 + 9 条证据 + 5 步排查 + 5 �
 
 ## 测试与持续集成
 
-**CI（GitHub Actions，[`.github/workflows/ci.yml`](.github/workflows/ci.yml)）**：每次 push / PR 到 `main` 自动执行两个 job——后端 `mvn -B test`（JDK 8）与前端 `npm ci && npm run build`（Node 20，含 `vue-tsc --noEmit` 类型检查）。两者都不依赖外部服务。
+**CI（GitHub Actions，[`.github/workflows/ci.yml`](.github/workflows/ci.yml)）**：每次 push / PR 到 `main` 自动执行三个 job——后端 `mvn -B test`（JDK 8）、前端 `npm ci && npm run build`（Node 20，含 `vue-tsc --noEmit` 类型检查）、MCP `pytest`（Python 3.12）。三者都不依赖外部服务。
 
-**单元测试**：`Set-Location aiops-server; mvn test`，JUnit 5 + Mockito，不连接真实 MySQL、不调用 DashScope、不启动 Spring 容器。
+**单元测试**：`Set-Location aiops-server; mvn test`，JUnit 5 + Mockito，共 **111 个用例**，不连接真实 MySQL、不调用 DashScope、不启动 Spring 容器。
+
+**MCP 契约测试**：`Set-Location aiops-mcp; pytest -q`，共 **7 个用例**，校验 6 个 Tool 的注册名、必填参数的 JSON Schema、越界参数收敛（`top_k` / `size`）与后端异常到 `[AIOps Error]` 的映射；不访问后端。
 
 **真实 MySQL 8 集成测试**：`DiagnosisReliabilityMySqlIT` 共 **10 个用例**（并发领取、并发创建、事务一致性、fencing、maxAttempts 闭环）。该类命名为 `*IT`，**不在** `mvn test` 与 CI 默认范围内；需要独立 MySQL 8 实例，并通过 `IT_MYSQL_URL` / `IT_MYSQL_USERNAME` / `IT_MYSQL_PASSWORD` 注入连接信息后显式执行：
 
@@ -315,9 +317,11 @@ mvn -Dtest=DiagnosisReliabilityMySqlIT test
 
 **已知缺陷**
 
-- **自动诊断的 `creator_id` 为空**：`/api/diagnoses` 按用户过滤时只展示手动诊断；单告警详情仍可查看其最新诊断。
-- **MCP Server 未纳入自动化测试**：`aiops-mcp/` 提供 6 个 Tool；`diagnose_alert` 为同步调用，不经过 Diagnosis 的 `claim_token` / 重试 / 恢复链路。
-- **Markdown 仅支持文档级编辑**：无富文本 / 附件上传 / 版本对比 UI。
+- **`diagnose_alert` 为同步调用**：MCP 客户端需要即时拿到诊断结果，该 Tool 直接同步调用 AI 诊断，不经过 Diagnosis 的 `claim_token` / 重试 / 恢复链路，超时由客户端侧控制。属于明确取舍，不是遗漏。
+
+**范围外（当前不计划实现）**
+
+- **Markdown 仅支持文档级编辑**：无富文本编辑器、附件上传、版本对比 UI。本项目的目标是验证「知识入库 → 检索 → 诊断」链路，前端编辑体验不在范围内。
 
 ## Roadmap
 

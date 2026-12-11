@@ -148,10 +148,12 @@ public class DiagnosisServiceImpl implements DiagnosisService {
     public Page<DiagnosisResultResponse> history(Long creatorId, String status, Pageable pageable) {
         Page<DiagnosisResult> page;
         Pageable safe = pageable == null ? Pageable.ofSize(20).first() : pageable;
+        // 可见性与告警/事件一致：creator_id IS NULL（Webhook 自动诊断）对登录用户可见，他人私有记录不可见
         if (StringUtils.hasText(status)) {
-            page = diagnosisResultRepository.findByCreatorIdAndStatusOrderByCreatedAtDesc(creatorId, status, safe);
+            page = diagnosisResultRepository.findVisibleByCreatorIdAndStatusOrderByCreatedAtDesc(
+                    creatorId, status, safe);
         } else {
-            page = diagnosisResultRepository.findByCreatorIdOrderByCreatedAtDesc(creatorId, safe);
+            page = diagnosisResultRepository.findVisibleByCreatorIdOrderByCreatedAtDesc(creatorId, safe);
         }
         return page.map(DiagnosisResultResponse::from);
     }

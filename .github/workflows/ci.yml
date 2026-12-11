@@ -53,3 +53,25 @@ jobs:
       - name: Type check & build
         working-directory: aiops-web
         run: npm run build
+
+  mcp:
+    name: MCP · pytest
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: aiops-mcp/pyproject.toml
+
+      # 契约测试不调用后端与百炼，纯 mock
+      - name: Install
+        working-directory: aiops-mcp
+        run: pip install -e ".[dev]"
+
+      - name: Test
+        working-directory: aiops-mcp
+        run: pytest -q
