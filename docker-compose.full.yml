@@ -105,7 +105,9 @@ services:
       JWT_EXPIRE_HOURS: ${JWT_EXPIRE_HOURS:-24}
       # 不填也能启动：AI 相关接口返回 503，知识库入库 / 检索不可用，其余功能正常
       # DASHSCOPE_API_KEY 优先；AI_API_KEY 是项目早期变量名，保留兼容（.env 里填哪个都生效）
-      DASHSCOPE_API_KEY: ${DASHSCOPE_API_KEY:-}
+      # 注意必须用嵌套默认值：Spring 的 ${DASHSCOPE_API_KEY:${AI_API_KEY:}} 只在变量"不存在"时回退，
+      # 若这里传空字符串，应用会认为"已配置但为空"，AI 接口全部 503（embedding 报"服务未配置"）
+      DASHSCOPE_API_KEY: ${DASHSCOPE_API_KEY:-${AI_API_KEY:-}}
       AI_API_KEY: ${AI_API_KEY:-}
       CHAT_MODEL: ${CHAT_MODEL:-qwen4-max}
       EMBEDDING_MODEL: ${EMBEDDING_MODEL:-text-embedding-v4}

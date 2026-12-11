@@ -41,9 +41,11 @@ RUN chown -R app:app /app
 
 USER app
 
+# jdk.tls.client.protocols=TLSv1.2：temurin 8u5xx 的默认 ClientHello 会带 TLS 1.3 套件，
+# 阿里云 DashScope 网关会回 handshake_failure；锁定 1.2 后握手正常（8u514 实测）
 ENV SPRING_PROFILES_ACTIVE=docker \
     TZ=Asia/Shanghai \
-    JAVA_OPTS="-XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0 -Duser.timezone=Asia/Shanghai"
+    JAVA_OPTS="-XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0 -Duser.timezone=Asia/Shanghai -Djdk.tls.client.protocols=TLSv1.2"
 
 EXPOSE 8080
 
