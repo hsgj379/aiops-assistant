@@ -25,7 +25,7 @@ RUN set -eux; \
         echo "maven package failed (attempt ${i}), retrying..."; \
         sleep 20; \
     done; \
-    cp target/aiops-server-*.jar /build/app.jar
+    cp target/aiops-server.jar /build/app.jar
 
 # ---------- 运行阶段 ----------
 FROM eclipse-temurin:8-jre-alpine
