@@ -4,6 +4,7 @@
 
 [![CI](https://github.com/hsgj379/aiops-assistant/actions/workflows/ci.yml/badge.svg)](https://github.com/hsgj379/aiops-assistant/actions/workflows/ci.yml)
 [![Docker](https://github.com/hsgj379/aiops-assistant/actions/workflows/docker.yml/badge.svg)](https://github.com/hsgj379/aiops-assistant/actions/workflows/docker.yml)
+[![Compose Smoke](https://github.com/hsgj379/aiops-assistant/actions/workflows/compose-smoke.yml/badge.svg)](https://github.com/hsgj379/aiops-assistant/actions/workflows/compose-smoke.yml)
 ![Java](https://img.shields.io/badge/Java-8-blue)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-2.7.18-6DB33F)
 ![Vue](https://img.shields.io/badge/Vue-3-42B883)
