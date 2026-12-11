@@ -252,7 +252,7 @@ docker compose -f docker-compose.full.yml up -d --build
 
 - **不含 Redis / RabbitMQ**：代码里没有任何 `RedisTemplate` / `RabbitTemplate` / `@RabbitListener` 调用，编排清单只留真正被引用的组件，避免“起来了但没人用”。
 - **只灌 `schema.sql`**：它已经是 13 张表的最终结构；`V4/V5/V6` 是旧库增量升级脚本，全新库重复执行会二次 `ALTER`，因此不挂载。
-- **MySQL / Qdrant 不发布宿主端口**：避开本机已有的 MySQL 3306、Qdrant 6333；要看数据用 `docker compose -f docker-compose.full.yml exec mysql mysql -uaiops -p aiops_assistant`。
+- **MySQL 发布到 `127.0.0.1:3307`、Qdrant 不发布端口**：3307 刻意避开本机常见的 3306，方便 IDE / Navicat 直连同一份数据；Qdrant 只在容器网络内可见。要看库：`mysql -h127.0.0.1 -P3307 -uaiops -p aiops_assistant`。
 - **不填 `DASHSCOPE_API_KEY` 也能启动**：AI 相关接口返回 503，其余功能正常；填了才有真实问答与知识入库。
 
 [`.github/workflows/compose-smoke.yml`](.github/workflows/compose-smoke.yml) 会在改动服务代码或编排文件时，在 GitHub Runner 上真跑一遍：起栈 → 等健康 → 注册 → 登录 → 带 token 查告警（200）→ 不带 token（401）→ 前端页面与 `/api` 反代，失败自动打印容器日志。

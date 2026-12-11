@@ -52,3 +52,6 @@ logs/
 *.sql.bak
 tmp/
 temp/
+
+# ---- 本地笔记 / 数据库备份（不入库）----
+.workbuddy/
