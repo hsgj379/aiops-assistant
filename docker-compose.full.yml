@@ -101,7 +101,9 @@ services:
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET 未设置：请按 .env.example 的命令生成后填入 .env}
       JWT_EXPIRE_HOURS: ${JWT_EXPIRE_HOURS:-24}
       # 不填也能启动：AI 相关接口返回 503，知识库入库 / 检索不可用，其余功能正常
+      # DASHSCOPE_API_KEY 优先；AI_API_KEY 是项目早期变量名，保留兼容（.env 里填哪个都生效）
       DASHSCOPE_API_KEY: ${DASHSCOPE_API_KEY:-}
+      AI_API_KEY: ${AI_API_KEY:-}
       CHAT_MODEL: ${CHAT_MODEL:-qwen4-max}
       EMBEDDING_MODEL: ${EMBEDDING_MODEL:-text-embedding-v4}
       EMBEDDING_DIMENSION: ${EMBEDDING_DIMENSION:-1024}
