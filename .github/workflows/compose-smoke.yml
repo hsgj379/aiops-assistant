@@ -1,0 +1,112 @@
+# =====================================================================
+# 全链路冒烟测试：确认"一条命令拉起整套系统"真的能跑通
+#
+# 只跑 who 关心的事：MySQL 建表 → 后端起来 → 前端起来 → 注册 / 登录 / 查列表
+# 不校验 AI 能力（没有 key 时要 503，属预期）
+#
+# 触发条件：动到服务代码、compose 文件或前端构建时
+# =====================================================================
+
+name: Compose Smoke
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docker-compose.full.yml"
+      - "aiops-server/**"
+      - "aiops-web/**"
+      - ".github/workflows/compose-smoke.yml"
+  pull_request:
+    paths:
+      - "docker-compose.full.yml"
+      - "aiops-server/**"
+      - "aiops-web/**"
+  workflow_dispatch:
+
+concurrency:
+  group: compose-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    name: Full stack up / health / auth
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 准备 .env（随机密码，不进仓库）
+        run: |
+          MYSQL_PASSWORD="$(openssl rand -hex 12)"
+          JWT_SECRET="$(openssl rand -base64 32)"
+          {
+            echo "MYSQL_DB=aiops_assistant"
+            echo "MYSQL_USER=aiops"
+            echo "MYSQL_PASSWORD=${MYSQL_PASSWORD}"
+            echo "JWT_SECRET=${JWT_SECRET}"
+          } > .env
+          echo "JWT_SECRET=${JWT_SECRET}" >> "$GITHUB_ENV"
+
+      - name: 构建并启动
+        run: docker compose -f docker-compose.full.yml up -d --build
+
+      - name: 等待后端就绪
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8080/api/health > /tmp/health.json 2>/dev/null; then
+              echo "后端已就绪（第 ${i} 次探测）"
+              cat /tmp/health.json
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::后端 300s 内未就绪"
+          docker compose -f docker-compose.full.yml logs --tail=200 backend mysql
+          exit 1
+
+      - name: 注册 → 登录 → 带 token 访问业务接口
+        run: |
+          set -euo pipefail
+          echo "--- 注册 ---"
+          curl -fsS -X POST http://127.0.0.1:8080/api/auth/register \
+            -H 'Content-Type: application/json' \
+            -d '{"username":"smoke_user","password":"Smoke#2026","email":"smoke@example.com"}' | tee /tmp/register.json
+          echo
+
+          echo "--- 登录 ---"
+          curl -fsS -X POST http://127.0.0.1:8080/api/auth/login \
+            -H 'Content-Type: application/json' \
+            -d '{"username":"smoke_user","password":"Smoke#2026"}' | tee /tmp/login.json
+          echo
+
+          TOKEN="$(python3 -c 'import json;print(json.load(open("/tmp/login.json"))["data"]["token"])')"
+          test -n "$TOKEN" || { echo "::error::登录未返回 token"; exit 1; }
+
+          echo "--- 带 token 查询告警列表（应 200 且 data 为空数组）---"
+          curl -fsS "http://127.0.0.1:8080/api/alerts?page=0&size=10" -H "Authorization: Bearer $TOKEN" | tee /tmp/alerts.json
+          echo
+
+          echo "--- 未带 token 应被拒绝（401）---"
+          CODE="$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/api/alerts)"
+          echo "anonymous /api/alerts -> $CODE"
+          test "$CODE" = "401" || { echo "::error::未认证请求未被拒绝"; exit 1; }
+
+      - name: 前端页面可访问（含 /api 反代）
+        run: |
+          set -euo pipefail
+          CODE="$(curl -s -o /tmp/index.html -w '%{http_code}' http://127.0.0.1:8081/)"
+          echo "GET / -> $CODE"
+          test "$CODE" = "200"
+          grep -qi 'id="app"' /tmp/index.html
+          echo "--- 通过 Nginx 访问后端健康检查 ---"
+          curl -fsS http://127.0.0.1:8081/api/health
+
+      - name: 失败时输出容器日志
+        if: failure()
+        run: docker compose -f docker-compose.full.yml logs --tail=300
+
+      - name: 收尾
+        if: always()
+        run: docker compose -f docker-compose.full.yml down -v

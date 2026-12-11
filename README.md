@@ -51,7 +51,7 @@
 | 组件 | 版本 | 说明 |
 |---|---|---|
 | 后端 | Spring Boot 2.7.18 | Java 8，JPA（`ddl-auto=validate`）+ Actuator |
-| 数据库 | MySQL 8.0+ | 本机安装，不由 Docker Compose 管理；utf8mb4，13 张表；诊断任务持久化在 `diagnosis_results` |
+| 数据库 | MySQL 8.0.26 | 全链路 Compose 内置（首启自动建库建表）；本地开发用本机 MySQL 8.0；utf8mb4，13 张表；诊断任务持久化在 `diagnosis_results` |
 | 向量库 | Qdrant 1.12.4 | Docker REST API，`aiops_knowledge_v1`，1024 维 Cosine |
 | LLM | 阿里云百炼 DashScope | Chat + Embedding（qwen4-max / text-embedding-v4），OpenAI 兼容 API |
 | 前端 | Vue 3 + Vite + TypeScript + Element Plus + Pinia + Axios + markdown-it + ECharts | dev 端口 5173，`vue-tsc` 类型检查 + `vite build` 通过 |
@@ -236,6 +236,26 @@ docker run --rm -p 8080:8080 `
 > 容器默认 `SPRING_PROFILES_ACTIVE=docker`，数据源指向 `host.docker.internal:3306`，Qdrant 可用 `QDRANT_URL` 覆盖为 Compose 网络内的 `http://qdrant:6333`；全部变量见 [docs/deployment.md](docs/deployment.md)。
 > 镜像标签：`latest` / `main`（默认分支）、`sha-<短哈希>`（每次提交）、`<version>`（打 `v1.2.3` 这类标签时）。
 
+### 一条命令拉起整套系统
+
+[`docker-compose.full.yml`](docker-compose.full.yml) 把 MySQL 8、后端、Qdrant、前端（Nginx + 静态产物）编在一起，首次启动自动建库建 13 张表：
+
+```powershell
+Copy-Item .env.example .env      # 填 MYSQL_PASSWORD 和 JWT_SECRET
+docker compose -f docker-compose.full.yml up -d --build
+```
+
+打开 `http://127.0.0.1:8081` 注册账号即可使用，后端直连 `http://127.0.0.1:8080/api/health`。
+
+几个刻意的取舍：
+
+- **不含 Redis / RabbitMQ**：代码里没有任何 `RedisTemplate` / `RabbitTemplate` / `@RabbitListener` 调用，编排清单只留真正被引用的组件，避免“起来了但没人用”。
+- **只灌 `schema.sql`**：它已经是 13 张表的最终结构；`V4/V5/V6` 是旧库增量升级脚本，全新库重复执行会二次 `ALTER`，因此不挂载。
+- **MySQL / Qdrant 不发布宿主端口**：避开本机已有的 MySQL 3306、Qdrant 6333；要看数据用 `docker compose -f docker-compose.full.yml exec mysql mysql -uaiops -p aiops_assistant`。
+- **不填 `DASHSCOPE_API_KEY` 也能启动**：AI 相关接口返回 503，其余功能正常；填了才有真实问答与知识入库。
+
+[`.github/workflows/compose-smoke.yml`](.github/workflows/compose-smoke.yml) 会在改动服务代码或编排文件时，在 GitHub Runner 上真跑一遍：起栈 → 等健康 → 注册 → 登录 → 带 token 查告警（200）→ 不带 token（401）→ 前端页面与 `/api` 反代，失败自动打印容器日志。
+
 ## 演示截图
 
 > 以下为 2026-12-01 本地完整跑通 9 步业务链路的真实运行截图（Spring Boot local profile + DashScope API + Qdrant 1.12.4 + Vue3 Vite dev server）。
@@ -335,7 +355,7 @@ mvn -Dtest=DiagnosisReliabilityMySqlIT test
 - [x] 阶段 6 — Python MCP Server（6 Tools，HTTP 调用后端）
 - [x] 阶段 7（部分）— GitHub Actions CI：后端单测 + 前端类型检查与构建
 - [x] 阶段 7（部分）— 后端 Docker 化与镜像自动发布（多阶段构建 + 非 root + HEALTHCHECK，推送 ghcr.io）
-- [ ] 阶段 7（剩余）— 全链路 Compose：MySQL + 后端 + Qdrant 一键拉起
+- [x] 阶段 7（部分）— 全链路 Compose：MySQL + 后端 + Qdrant + 前端一键拉起，CI 内真跑冒烟
 - [ ] 阶段 8 — AI 对话多轮上下文与 Redis 会话缓存
 
 ## License

@@ -1,0 +1,20 @@
+# 前端构建上下文只保留源码与构建配置（构建在镜像内重新装依赖）
+node_modules/
+dist/
+.vite/
+
+# 本地环境变量与日志不进镜像
+.env
+.env.local
+.env.*.local
+*.log
+npm-debug.log*
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# 系统
+.DS_Store
+Thumbs.db

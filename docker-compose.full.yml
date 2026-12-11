@@ -1,0 +1,150 @@
+# =====================================================================
+# AIOps Assistant —— 全链路一键启动（MySQL 8 + 后端 + Qdrant + 前端）
+#
+# 与 docker-compose.yml 的分工：
+#   docker-compose.yml        只起中间件（Redis / RabbitMQ / Qdrant），后端在本机 IDE 里跑
+#   本文件                     把 MySQL、后端、向量库、前端全部放进容器，一条命令拉起整套系统
+#
+# 为什么这里没有 Redis / RabbitMQ：
+#   当前代码里没有任何 RedisTemplate / RabbitTemplate / @RabbitListener 调用，
+#   编排清单只保留真正被引用的组件，避免"起来了但没人用"的噪音。
+#
+# 用法（项目根目录）：
+#   1) 准备环境变量（根目录 .env，已被 .gitignore 忽略）
+#        Copy-Item .env.example .env
+#        填写 MYSQL_PASSWORD 和 JWT_SECRET，生成 JWT_SECRET 的命令见 .env.example
+#   2) 构建并启动
+#        docker compose -f docker-compose.full.yml up -d --build
+#   3) 打开 http://127.0.0.1:8081 → 注册账号 → 登录
+#   4) 冒烟检查
+#        curl http://127.0.0.1:8080/api/health
+#
+# 停止：docker compose -f docker-compose.full.yml down
+# 销毁（连数据卷一起删）：docker compose -f docker-compose.full.yml down -v
+#
+# 说明：MySQL / Qdrant 不发布端口到宿主机，避免与本地已装的 MySQL 3306、
+#       以及本机已有的 Qdrant 6333 冲突。要连进数据库看数据：
+#   docker compose -f docker-compose.full.yml exec mysql mysql -uaiops -p aiops_assistant
+# =====================================================================
+
+name: aiops-assistant-full
+
+services:
+  # ---------- MySQL 8（首次启动自动建库建表） ----------
+  mysql:
+    image: mysql:8.0.26
+    container_name: aiops-full-mysql
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Shanghai
+      # root 密码仅用于容器内初始化；本服务不对外发布端口
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-aiops-local-root}
+      MYSQL_DATABASE: ${MYSQL_DB:-aiops_assistant}
+      MYSQL_USER: ${MYSQL_USER:-aiops}
+      # 缺失时 compose 直接报错，不允许空密码启动
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?MYSQL_PASSWORD 未设置：请在 .env 中填写数据库密码}
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --default-time-zone=+08:00
+    volumes:
+      - mysql-data:/var/lib/mysql
+      # 只挂 schema.sql：它已经是 13 张表的最终结构。
+      # V4/V5/V6 是"旧库增量升级"脚本（内部 ALTER + 存储过程），全新库执行会重复改表，故不挂。
+      - ./aiops-server/src/main/resources/sql/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    mem_limit: 768m
+
+  # ---------- Qdrant 1.12.4（向量库） ----------
+  qdrant:
+    image: qdrant/qdrant:v1.12.4
+    container_name: aiops-full-qdrant
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Shanghai
+      QDRANT__LOG_LEVEL: INFO
+    volumes:
+      # 命名卷：避免把 Qdrant 的 mmap 向量文件写到 Windows NTFS bind mount 上导致落盘失败
+      - qdrant-data:/qdrant/storage
+    healthcheck:
+      # 镜像内没有 curl，用 bash 的 /dev/tcp 探活
+      test: ["CMD-SHELL", "bash -c ':> /dev/tcp/127.0.0.1/6333' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    mem_limit: 512m
+
+  # ---------- 后端（Spring Boot 2.7 / JDK 8） ----------
+  backend:
+    build:
+      context: .
+      dockerfile: aiops-server/Dockerfile
+    image: aiops-assistant-server:local
+    container_name: aiops-full-backend
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      TZ: Asia/Shanghai
+      # 容器内通过服务名访问 MySQL / Qdrant，覆盖 .env 里的 127.0.0.1
+      MYSQL_HOST: mysql
+      MYSQL_PORT: "3306"
+      MYSQL_DB: ${MYSQL_DB:-aiops_assistant}
+      MYSQL_USER: ${MYSQL_USER:-aiops}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?MYSQL_PASSWORD 未设置：请在 .env 中填写数据库密码}
+      QDRANT_URL: http://qdrant:6333
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET 未设置：请按 .env.example 的命令生成后填入 .env}
+      JWT_EXPIRE_HOURS: ${JWT_EXPIRE_HOURS:-24}
+      # 不填也能启动：AI 相关接口返回 503，知识库入库 / 检索不可用，其余功能正常
+      DASHSCOPE_API_KEY: ${DASHSCOPE_API_KEY:-}
+      CHAT_MODEL: ${CHAT_MODEL:-qwen4-max}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-text-embedding-v4}
+      EMBEDDING_DIMENSION: ${EMBEDDING_DIMENSION:-1024}
+      AI_TIMEOUT: ${AI_TIMEOUT:-60000}
+      # 为空时 webhook 端点拒绝所有请求（签名校验不通过），属预期行为
+      WEBHOOK_SECRET: ${WEBHOOK_SECRET:-}
+    ports:
+      # 默认 8080；本机已被 IDE 里的后端占用时用 API_PORT 改
+      - "127.0.0.1:${API_PORT:-8080}:8080"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      qdrant:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O-", "http://127.0.0.1:8080/api/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      # 首次启动要等 Hibernate 校验 13 张表 + 定时任务线程池就绪
+      start_period: 90s
+
+  # ---------- 前端（Vite 构建产物 + Nginx 反代） ----------
+  web:
+    build:
+      context: aiops-web
+      dockerfile: Dockerfile
+    image: aiops-assistant-web:local
+    container_name: aiops-full-web
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8081}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O- http://127.0.0.1/ >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  mysql-data:
+    name: aiops-full-mysql-data
+  qdrant-data:
+    name: aiops-full-qdrant-data
