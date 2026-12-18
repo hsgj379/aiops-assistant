@@ -1,5 +1,6 @@
 package com.aiops.assistant.service.impl;
 
+import com.aiops.assistant.common.AiException;
 import com.aiops.assistant.common.DiagnosisBackoff;
 import com.aiops.assistant.common.NotFoundException;
 import com.aiops.assistant.config.DiagnosisProperties;
@@ -288,18 +289,30 @@ public class DiagnosisServiceImpl implements DiagnosisService {
     }
 
     /**
-     * 临时网络错误、超时、限流（429）、服务端错误（5xx）可重试；
-     * JSON 解析、客户端错误（4xx）、参数校验失败不应重试。
+     * 判断失败是否值得重试。
+     *
+     * <p>按<b>异常类型 + 状态码</b>分流，不对异常文案做字符串关键字匹配：
+     * <ul>
+     *   <li>{@link AiException}：429（限流）与 5xx（超时 / 网关 / 服务端错误）可重试。</li>
+     *   <li>鉴权失败、密钥未配置：即使被上游包装成 5xx 也不重试——重试只会重复失败。</li>
+     *   <li>其它 IOException 类网络异常可重试。</li>
+     *   <li>解析失败、参数错误、未预期的异常一律不重试。</li>
+     * </ul>
+     *
+     * <p>历史问题：早期实现用 {@code msg.contains("timeout"|"429"|"503")} 匹配英文关键字，
+     * 但 {@link AiException} 的文案是中文、状态码只存在于字段中，导致所有真实 AI 故障
+     * 都被判为不可重试，任务一次即 FAILED。此处改为读类型与状态码，避免同类回归。
      */
     private static boolean isRetryableException(Exception ex) {
-        String name = ex.getClass().getSimpleName();
-        String msg = ex.getMessage() == null ? "" : ex.getMessage().toLowerCase();
-        if (name.contains("JsonMapping") || name.contains("JsonParse")) return false;
-        if (msg.contains("401") || msg.contains("403") || msg.contains("404") || msg.contains("422")) return false;
-        return msg.contains("timeout") || msg.contains("connect") || msg.contains("refused")
-            || msg.contains("429") || msg.contains("500") || msg.contains("502") || msg.contains("503")
-            || msg.contains("504") || msg.contains("connection reset") || msg.contains("broken pipe")
-            || ex instanceof IOException;
+        if (ex instanceof AiException) {
+            String message = ex.getMessage() == null ? "" : ex.getMessage();
+            if (message.contains("鉴权") || message.contains("未配置")) {
+                return false;
+            }
+            int status = ((AiException) ex).getStatus();
+            return status == 429 || status >= 500;
+        }
+        return ex instanceof IOException;
     }
 
     // =================================================================

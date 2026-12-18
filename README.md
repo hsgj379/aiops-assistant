@@ -296,7 +296,7 @@ CRITICAL 级别，15625ms，5 条可能原因 + 9 条证据 + 5 步排查 + 5 �
 
 **CI（GitHub Actions，[`.github/workflows/ci.yml`](.github/workflows/ci.yml)）**：每次 push / PR 到 `main` 自动执行三个 job——后端 `mvn -B test`（JDK 8）、前端 `npm ci && npm run build`（Node 20，含 `vue-tsc --noEmit` 类型检查）、MCP `pytest`（Python 3.12）。三者都不依赖外部服务。
 
-**单元测试**：`Set-Location aiops-server; mvn test`，JUnit 5 + Mockito，共 **111 个用例**，不连接真实 MySQL、不调用 DashScope、不启动 Spring 容器。
+**单元测试**：`Set-Location aiops-server; mvn test`，JUnit 5 + Mockito，共 **114 个用例**，不连接真实 MySQL、不调用 DashScope、不启动 Spring 容器。
 
 **MCP 契约测试**：`Set-Location aiops-mcp; pytest -q`，共 **7 个用例**，校验 6 个 Tool 的注册名、必填参数的 JSON Schema、越界参数收敛（`top_k` / `size`）与后端异常到 `[AIOps Error]` 的映射；不访问后端。
 
@@ -334,7 +334,7 @@ mvn -Dtest=DiagnosisReliabilityMySqlIT test
 - **AI 对话为单轮**：`POST /api/ai/chat` 不保存会话历史、不做多轮上下文，每次请求独立。
 - **索引为单实例异步**：`KnowledgeIndexWorker` 使用本地线程池，未做跨实例分布式调度；跨实例旧 revision 清理依赖单调 revision 边界设计。
 - **未做多节点部署压测**；百炼真实 429 限流与上游超时未主动制造，仅由单元测试覆盖映射逻辑。
-- **容器化未覆盖全链路**：后端镜像已可构建并自动发布（见「Docker 运行」），但 MySQL 仍依赖宿主机，`deploy/`、`sql/` 为占位目录，尚未编排 MySQL + 后端 + Qdrant 的一键 Compose；CI 不包含自动部署。
+- **容器化已覆盖全链路**：`docker-compose.full.yml` 可一键拉起 MySQL 8 + 后端 + Qdrant + 前端（首次启动自动建库建 13 张表），CI 内真跑注册/登录/鉴权冒烟。**不包含自动部署**：发布方式是推送 GHCR 镜像 + 目标机器手工 `compose up`，无 K8s / Ansible，`deploy/` 目前仅为占位目录。
 
 **已知缺陷**
 

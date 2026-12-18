@@ -1,5 +1,6 @@
 package com.aiops.assistant.service.impl;
 
+import com.aiops.assistant.common.AiException;
 import com.aiops.assistant.config.DiagnosisProperties;
 import com.aiops.assistant.dto.AiDiagnoseResponse;
 import com.aiops.assistant.entity.Alert;
@@ -136,7 +137,8 @@ class DiagnosisServiceImplTest {
         when(repository.claimPending(eq(1L), anyString(), any())).thenReturn(1);
         when(repository.findById(1L)).thenReturn(Optional.of(snapshot(1L, 9L, 1)));
         when(alertRepository.findById(9L)).thenReturn(Optional.of(new Alert()));
-        when(aiService.diagnose(any(), any())).thenThrow(new RuntimeException("connect timeout"));
+        // 真实上游形态：AiServiceImpl 抛的是中文文案的 AiException(504)，不含英文关键字
+        when(aiService.diagnose(any(), any())).thenThrow(new AiException(504, "AI 模型调用超时，请稍后重试"));
         when(repository.completeFailureRetry(anyLong(), anyString(), any(), anyString(), anyString(), any()))
                 .thenReturn(1);
 
@@ -145,7 +147,7 @@ class DiagnosisServiceImplTest {
 
         ArgumentCaptor<LocalDateTime> next = ArgumentCaptor.forClass(LocalDateTime.class);
         verify(repository).completeFailureRetry(eq(1L), anyString(), next.capture(),
-                contains("timeout"), anyString(), any());
+                contains("AI 模型调用超时"), anyString(), any());
         assertTrue(next.getValue().isAfter(before) || next.getValue().isEqual(before));
         verify(repository, never()).completeFailureFinal(anyLong(), anyString(), any(), any(), any());
     }
@@ -165,12 +167,72 @@ class DiagnosisServiceImplTest {
         verify(repository, never()).completeFailureRetry(anyLong(), anyString(), any(), anyString(), anyString(), any());
     }
 
+    /**
+     * 回归：429 限流在上游被映射成 AiException(503, "AI 服务请求过于频繁…")，
+     * 文案是中文、状态码在字段里——必须判为可重试。
+     */
+    @Test
+    void rateLimitedAiException_isRetryable() {
+        when(repository.claimPending(eq(1L), anyString(), any())).thenReturn(1);
+        when(repository.findById(1L)).thenReturn(Optional.of(snapshot(1L, 9L, 1)));
+        when(alertRepository.findById(9L)).thenReturn(Optional.of(new Alert()));
+        when(aiService.diagnose(any(), any()))
+                .thenThrow(new AiException(503, "AI 服务请求过于频繁，请稍后重试"));
+        when(repository.completeFailureRetry(anyLong(), anyString(), any(), anyString(), anyString(), any()))
+                .thenReturn(1);
+
+        service.executeDiagnosis(1L);
+
+        verify(repository).completeFailureRetry(anyLong(), anyString(), any(),
+                contains("AI 服务请求过于频繁"), anyString(), any());
+        verify(repository, never()).completeFailureFinal(anyLong(), anyString(), any(), any(), any());
+    }
+
+    /**
+     * 回归：上游把 401/403 包装成 AiException(502)，文案含"鉴权"。
+     * 虽然 502 属于 5xx，但密钥错误重试只会重复失败——必须判为不可重试。
+     */
+    @Test
+    void authFailureAiException_isNotRetryable() {
+        when(repository.claimPending(eq(1L), anyString(), any())).thenReturn(1);
+        when(repository.findById(1L)).thenReturn(Optional.of(snapshot(1L, 9L, 1)));
+        when(alertRepository.findById(9L)).thenReturn(Optional.of(new Alert()));
+        when(aiService.diagnose(any(), any()))
+                .thenThrow(new AiException(502, "AI 服务鉴权失败，请检查服务端密钥配置"));
+        when(repository.completeFailureFinal(anyLong(), anyString(), any(), anyString(), any()))
+                .thenReturn(1);
+
+        service.executeDiagnosis(1L);
+
+        verify(repository).completeFailureFinal(eq(1L), anyString(), any(), anyString(), any());
+        verify(repository, never()).completeFailureRetry(anyLong(), anyString(), any(), anyString(), anyString(), any());
+    }
+
+    /**
+     * 回归：密钥未配置（AiException(503)）属于配置问题，重试无意义。
+     */
+    @Test
+    void notConfiguredAiException_isNotRetryable() {
+        when(repository.claimPending(eq(1L), anyString(), any())).thenReturn(1);
+        when(repository.findById(1L)).thenReturn(Optional.of(snapshot(1L, 9L, 1)));
+        when(alertRepository.findById(9L)).thenReturn(Optional.of(new Alert()));
+        when(aiService.diagnose(any(), any()))
+                .thenThrow(new AiException(503, "AI 服务未配置：请设置 DASHSCOPE_API_KEY 后重启应用"));
+        when(repository.completeFailureFinal(anyLong(), anyString(), any(), anyString(), any()))
+                .thenReturn(1);
+
+        service.executeDiagnosis(1L);
+
+        verify(repository).completeFailureFinal(eq(1L), anyString(), any(), anyString(), any());
+        verify(repository, never()).completeFailureRetry(anyLong(), anyString(), any(), anyString(), anyString(), any());
+    }
+
     @Test
     void retryableButExhausted_fallsBackToFinalFailure() {
         when(repository.claimPending(eq(1L), anyString(), any())).thenReturn(1);
         when(repository.findById(1L)).thenReturn(Optional.of(snapshot(1L, 9L, 3)));
         when(alertRepository.findById(9L)).thenReturn(Optional.of(new Alert()));
-        when(aiService.diagnose(any(), any())).thenThrow(new RuntimeException("connect reset"));
+        when(aiService.diagnose(any(), any())).thenThrow(new AiException(502, "AI 服务暂时不可用，请稍后重试"));
         when(repository.completeFailureRetry(anyLong(), anyString(), any(), anyString(), anyString(), any()))
                 .thenReturn(0);
         when(repository.completeFailureFinal(anyLong(), anyString(), any(), anyString(), any()))
@@ -187,7 +249,7 @@ class DiagnosisServiceImplTest {
         when(repository.claimPending(eq(1L), anyString(), any())).thenReturn(1);
         when(repository.findById(1L)).thenReturn(Optional.of(snapshot(1L, 9L, 2)));
         when(alertRepository.findById(9L)).thenReturn(Optional.of(new Alert()));
-        when(aiService.diagnose(any(), any())).thenThrow(new RuntimeException("timeout"));
+        when(aiService.diagnose(any(), any())).thenThrow(new AiException(504, "AI 模型调用超时，请稍后重试"));
         // token 已失效：重试与终态更新均为 0 行
         when(repository.completeFailureRetry(anyLong(), anyString(), any(), anyString(), anyString(), any()))
                 .thenReturn(0);
