@@ -211,12 +211,33 @@ async function onDiagnose() {
   }
 }
 
-function severityType(s: string): 'danger' | 'warning' | 'info' | 'success' {
-  const t = s.toUpperCase()
-  if (t.includes('P0') || t.includes('致命') || t.includes('严重') || t.includes('CRIT')) return 'danger'
-  if (t.includes('P1') || t.includes('高') || t.includes('ERROR')) return 'warning'
-  if (t.includes('P3') || t.includes('低') || t.includes('INFO')) return 'info'
-  return 'warning'
+/**
+ * 严重度 → 标签颜色。
+ *
+ * 后端约定只返回 CRITICAL / HIGH / MEDIUM / LOW / UNKNOWN（见 AiServiceImpl.ALLOWED_SEVERITIES），
+ * 这里按枚举精确匹配。曾经的实现用 t.includes('P0'|'高'|'低') 这类包含式判断，全大写英文枚举
+ * 一个都匹配不上，导致 LOW / MEDIUM / UNKNOWN 全部落到默认的 warning 橙色，和 HIGH 一个色。
+ */
+function severityType(s: string): 'danger' | 'warning' | 'info' | 'success' | '' {
+  const t = (s || '').trim().toUpperCase()
+  switch (t) {
+    case 'CRITICAL':
+      return 'danger'
+    case 'HIGH':
+      return 'warning'
+    case 'MEDIUM':
+      return ''
+    case 'LOW':
+      return 'success'
+    case 'UNKNOWN':
+      return 'info'
+    default:
+      // 兼容历史 / 第三方来源的非枚举写法
+      if (t.includes('CRIT') || t.includes('致命')) return 'danger'
+      if (t.includes('HIGH') || t.includes('ERROR')) return 'warning'
+      if (t.includes('LOW') || t.includes('INFO')) return 'success'
+      return 'info'
+  }
 }
 
 onMounted(loadKbOptions)

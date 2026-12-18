@@ -102,7 +102,7 @@ public class AiServiceImpl implements AiService {
         ensureConfigured();
         RagInvocation rag = prepareRag(request.getUseRag(), request.getKnowledgeIds(), request.getQuestion(), userId);
         long start = System.currentTimeMillis();
-        String content = callModel(buildChatMessages(request.getQuestion(), rag.result.getContext()));
+        String content = callModel(buildChatMessages(request.getQuestion(), rag.result.getContext()), false);
         long elapsed = System.currentTimeMillis() - start;
 
         AiChatResponse response = new AiChatResponse();
@@ -121,7 +121,7 @@ public class AiServiceImpl implements AiService {
         RagInvocation rag = prepareRag(request.getUseRag(), request.getKnowledgeIds(),
                 buildRetrievalQuery(request), userId);
         long start = System.currentTimeMillis();
-        String content = callModel(buildDiagnoseMessages(request, rag.result.getContext()));
+        String content = callModel(buildDiagnoseMessages(request, rag.result.getContext()), true);
         long elapsed = System.currentTimeMillis() - start;
 
         AiDiagnoseResponse response = parseDiagnosis(content);
@@ -194,7 +194,8 @@ public class AiServiceImpl implements AiService {
 
     private void ensureConfigured() {
         if (!properties.isConfigured()) {
-            throw new AiException(503, "AI 服务未配置：请设置 DASHSCOPE_API_KEY（或兼容变量 AI_API_KEY）后重启应用");
+            throw new AiException(503, "AI 服务未配置：请设置 DASHSCOPE_API_KEY（或兼容变量 AI_API_KEY）后重启应用",
+                    AiException.CODE_NOT_CONFIGURED);
         }
     }
 
@@ -258,7 +259,7 @@ public class AiServiceImpl implements AiService {
         return message;
     }
 
-    private String callModel(List<Map<String, String>> messages) {
+    private String callModel(List<Map<String, String>> messages, boolean disableThinking) {
         String baseUrl = properties.getBaseUrl() == null ? "" : properties.getBaseUrl().trim();
         if (baseUrl.endsWith("/")) {
             baseUrl = baseUrl.substring(0, baseUrl.length() - 1);
@@ -270,6 +271,11 @@ public class AiServiceImpl implements AiService {
         body.put("temperature", 0.3);
         body.put("max_tokens", properties.getMaxOutputTokens());
         body.put("stream", false);
+        if (disableThinking) {
+            // 诊断要求严格 JSON 输出：关掉思考链，否则思考内容会吃光 max_tokens，
+            // 真正答案落在 message.content 里为空（表现为「AI 诊断结果格式异常」，2026-12-18 实测）。
+            body.put("enable_thinking", false);
+        }
 
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
@@ -297,7 +303,8 @@ public class AiServiceImpl implements AiService {
         int status = response.getStatusCodeValue();
         if (status == 401 || status == 403) {
             log.warn("AI 模型鉴权失败: status={}", status);
-            throw new AiException(502, "AI 服务鉴权失败，请检查服务端密钥配置");
+            throw new AiException(502, "AI 服务鉴权失败，请检查服务端密钥配置",
+                    AiException.CODE_AUTH_FAILED);
         }
         if (status == 429) {
             log.warn("AI 模型限流: status={}", status);
@@ -347,14 +354,14 @@ public class AiServiceImpl implements AiService {
         String json = extractJsonObject(content);
         if (json == null) {
             log.warn("AI 诊断结果不含 JSON 对象");
-            throw new AiException(502, INVALID_RESPONSE_MESSAGE);
+            throw new AiException(502, INVALID_RESPONSE_MESSAGE, AiException.CODE_INVALID_RESPONSE);
         }
         AiDiagnoseResponse response;
         try {
             response = objectMapper.readValue(json, AiDiagnoseResponse.class);
         } catch (JsonProcessingException ex) {
             log.warn("AI 诊断结果 JSON 解析失败: {}", ex.getClass().getSimpleName());
-            throw new AiException(502, INVALID_RESPONSE_MESSAGE);
+            throw new AiException(502, INVALID_RESPONSE_MESSAGE, AiException.CODE_INVALID_RESPONSE);
         }
         validateDiagnosis(response);
         return response;
@@ -367,13 +374,13 @@ public class AiServiceImpl implements AiService {
     private void validateDiagnosis(AiDiagnoseResponse response) {
         if (!StringUtils.hasText(response.getSummary())) {
             log.warn("AI 诊断结果缺少 summary");
-            throw new AiException(502, INVALID_RESPONSE_MESSAGE);
+            throw new AiException(502, INVALID_RESPONSE_MESSAGE, AiException.CODE_INVALID_RESPONSE);
         }
 
         String severity = response.getSeverity() == null ? "" : response.getSeverity().trim().toUpperCase();
         if (!ALLOWED_SEVERITIES.contains(severity)) {
             log.warn("AI 诊断结果 severity 非法: {}", severity);
-            throw new AiException(502, INVALID_RESPONSE_MESSAGE);
+            throw new AiException(502, INVALID_RESPONSE_MESSAGE, AiException.CODE_INVALID_RESPONSE);
         }
         response.setSeverity(severity);
 
@@ -381,7 +388,7 @@ public class AiServiceImpl implements AiService {
         if (confidence == null || confidence.isNaN() || confidence.isInfinite()
                 || confidence < 0D || confidence > 1D) {
             log.warn("AI 诊断结果 confidence 缺失或越界: {}", confidence);
-            throw new AiException(502, INVALID_RESPONSE_MESSAGE);
+            throw new AiException(502, INVALID_RESPONSE_MESSAGE, AiException.CODE_INVALID_RESPONSE);
         }
 
         normalize(response);

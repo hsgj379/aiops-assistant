@@ -95,6 +95,7 @@ public interface DiagnosisResultRepository extends JpaRepository<DiagnosisResult
      */
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("UPDATE DiagnosisResult d SET d.status = 'FAILED', d.claimToken = NULL, " +
+           "d.nextRetryAt = NULL, " +
            "d.errorCode = 'MAX_ATTEMPTS', d.errorMessage = :message, d.endedAt = :now " +
            "WHERE d.id = :id AND d.status = 'PENDING' AND d.attempts >= d.maxAttempts")
     int failExhaustedPending(@Param("id") Long id,
@@ -125,6 +126,7 @@ public interface DiagnosisResultRepository extends JpaRepository<DiagnosisResult
      */
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("UPDATE DiagnosisResult d SET d.status = 'FAILED', d.claimToken = NULL, " +
+           "d.nextRetryAt = NULL, " +
            "d.errorCode = 'MAX_ATTEMPTS', d.errorMessage = :message, d.endedAt = :now " +
            "WHERE d.id = :id AND d.status = 'RUNNING' AND d.updatedAt < :deadline " +
            "AND d.attempts >= d.maxAttempts")
@@ -182,10 +184,14 @@ public interface DiagnosisResultRepository extends JpaRepository<DiagnosisResult
     /**
      * 终态失败写回：仅当 token 匹配且状态为 RUNNING 时生效。
      *
+     * <p>同时清空 {@code next_retry_at}：任务已终结，残留的下次重试时间只会让运维看日志时误判
+     * "还要再试一次"（历史缺陷，2026-12-18 修）。
+     *
      * @return 1 表示已置 FAILED；0 表示 token 失效 / 已被接管
      */
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("UPDATE DiagnosisResult d SET d.status = 'FAILED', d.claimToken = NULL, " +
+           "d.nextRetryAt = NULL, " +
            "d.errorMessage = :message, d.errorCode = :errorCode, d.endedAt = :now " +
            "WHERE d.id = :id AND d.status = 'RUNNING' AND d.claimToken = :token")
     int completeFailureFinal(@Param("id") Long id,

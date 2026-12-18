@@ -291,22 +291,25 @@ public class DiagnosisServiceImpl implements DiagnosisService {
     /**
      * 判断失败是否值得重试。
      *
-     * <p>按<b>异常类型 + 状态码</b>分流，不对异常文案做字符串关键字匹配：
+     * <p>按<b>异常类型 + 错误码 + 状态码</b>分流，<b>不对异常文案做任何关键字匹配</b>：
      * <ul>
-     *   <li>{@link AiException}：429（限流）与 5xx（超时 / 网关 / 服务端错误）可重试。</li>
-     *   <li>鉴权失败、密钥未配置：即使被上游包装成 5xx 也不重试——重试只会重复失败。</li>
-     *   <li>其它 IOException 类网络异常可重试。</li>
-     *   <li>解析失败、参数错误、未预期的异常一律不重试。</li>
+     *   <li>{@link AiException} 且错误码为「鉴权失败 / 未配置 / 上游格式不可解析」→ 不重试
+     *       （重试只会重复失败，还会白烧 token）。</li>
+     *   <li>{@link AiException} 其余情况：429（限流）与 5xx（超时 / 网关 / 服务端错误）可重试。</li>
+     *   <li>其它 {@link IOException}（网络层）可重试。</li>
+     *   <li>未预期的异常一律不重试。</li>
      * </ul>
      *
      * <p>历史问题：早期实现用 {@code msg.contains("timeout"|"429"|"503")} 匹配英文关键字，
      * 但 {@link AiException} 的文案是中文、状态码只存在于字段中，导致所有真实 AI 故障
-     * 都被判为不可重试，任务一次即 FAILED。此处改为读类型与状态码，避免同类回归。
+     * 都被判为不可重试，任务一次即 FAILED。改为读错误码与状态码，避免同类回归。
      */
     private static boolean isRetryableException(Exception ex) {
         if (ex instanceof AiException) {
-            String message = ex.getMessage() == null ? "" : ex.getMessage();
-            if (message.contains("鉴权") || message.contains("未配置")) {
+            String code = ((AiException) ex).getCode();
+            if (AiException.CODE_AUTH_FAILED.equals(code)
+                    || AiException.CODE_NOT_CONFIGURED.equals(code)
+                    || AiException.CODE_INVALID_RESPONSE.equals(code)) {
                 return false;
             }
             int status = ((AiException) ex).getStatus();

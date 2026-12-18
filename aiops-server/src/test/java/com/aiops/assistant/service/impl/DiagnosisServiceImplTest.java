@@ -189,7 +189,7 @@ class DiagnosisServiceImplTest {
     }
 
     /**
-     * 回归：上游把 401/403 包装成 AiException(502)，文案含"鉴权"。
+     * 回归：上游把 401/403 包装成 AiException(502) 并带 CODE_AUTH_FAILED。
      * 虽然 502 属于 5xx，但密钥错误重试只会重复失败——必须判为不可重试。
      */
     @Test
@@ -198,7 +198,8 @@ class DiagnosisServiceImplTest {
         when(repository.findById(1L)).thenReturn(Optional.of(snapshot(1L, 9L, 1)));
         when(alertRepository.findById(9L)).thenReturn(Optional.of(new Alert()));
         when(aiService.diagnose(any(), any()))
-                .thenThrow(new AiException(502, "AI 服务鉴权失败，请检查服务端密钥配置"));
+                .thenThrow(new AiException(502, "AI 服务鉴权失败，请检查服务端密钥配置",
+                        AiException.CODE_AUTH_FAILED));
         when(repository.completeFailureFinal(anyLong(), anyString(), any(), anyString(), any()))
                 .thenReturn(1);
 
@@ -209,7 +210,7 @@ class DiagnosisServiceImplTest {
     }
 
     /**
-     * 回归：密钥未配置（AiException(503)）属于配置问题，重试无意义。
+     * 回归：密钥未配置（AiException(503) + CODE_NOT_CONFIGURED）属于配置问题，重试无意义。
      */
     @Test
     void notConfiguredAiException_isNotRetryable() {
@@ -217,7 +218,29 @@ class DiagnosisServiceImplTest {
         when(repository.findById(1L)).thenReturn(Optional.of(snapshot(1L, 9L, 1)));
         when(alertRepository.findById(9L)).thenReturn(Optional.of(new Alert()));
         when(aiService.diagnose(any(), any()))
-                .thenThrow(new AiException(503, "AI 服务未配置：请设置 DASHSCOPE_API_KEY 后重启应用"));
+                .thenThrow(new AiException(503, "AI 服务未配置：请设置 DASHSCOPE_API_KEY 后重启应用",
+                        AiException.CODE_NOT_CONFIGURED));
+        when(repository.completeFailureFinal(anyLong(), anyString(), any(), anyString(), any()))
+                .thenReturn(1);
+
+        service.executeDiagnosis(1L);
+
+        verify(repository).completeFailureFinal(eq(1L), anyString(), any(), anyString(), any());
+        verify(repository, never()).completeFailureRetry(anyLong(), anyString(), any(), anyString(), anyString(), any());
+    }
+
+    /**
+     * 回归：上游返回内容解析不出合法 JSON（AiException(502) + CODE_INVALID_RESPONSE）。
+     * 它是 5xx，但重试大概率重复失败（多为输出截断），且每次重试都烧 token——必须判为不可重试。
+     */
+    @Test
+    void invalidResponseAiException_isNotRetryable() {
+        when(repository.claimPending(eq(1L), anyString(), any())).thenReturn(1);
+        when(repository.findById(1L)).thenReturn(Optional.of(snapshot(1L, 9L, 1)));
+        when(alertRepository.findById(9L)).thenReturn(Optional.of(new Alert()));
+        when(aiService.diagnose(any(), any()))
+                .thenThrow(new AiException(502, "AI 诊断结果格式异常，请稍后重试",
+                        AiException.CODE_INVALID_RESPONSE));
         when(repository.completeFailureFinal(anyLong(), anyString(), any(), anyString(), any()))
                 .thenReturn(1);
 

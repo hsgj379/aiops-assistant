@@ -47,12 +47,15 @@ class AIOpsClient:
         self.session.headers["Content-Type"] = "application/json"
         self.session.headers["Accept"] = "application/json"
 
-        # 瞬时网络故障自动重试 2 次
+        # 只对幂等的 GET 自动重试。
+        # POST / PUT / DELETE 在服务端可能已经执行（诊断会真的调用大模型），网关回 504 时
+        # 重试等于再烧一次 token，而且拿到的还是不确定结果；写操作是否重试交给调用方决定。
         retry_strategy = Retry(
             total=2,
             backoff_factor=0.5,
             status_forcelist=[502, 503, 504],
-            allowed_methods=frozenset(["GET", "POST", "PUT", "DELETE"]),
+            allowed_methods=frozenset(["GET"]),
+            raise_on_status=False,
         )
         adapter = HTTPAdapter(max_retries=retry_strategy)
         self.session.mount("http://", adapter)

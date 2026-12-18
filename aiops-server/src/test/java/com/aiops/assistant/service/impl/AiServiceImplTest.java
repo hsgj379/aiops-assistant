@@ -190,7 +190,39 @@ class AiServiceImplTest {
 
         assertEquals(502, exception.getStatus());
         assertEquals("AI 诊断结果格式异常，请稍后重试", exception.getMessage());
+        // 该错误码决定「诊断失败不重试」：格式异常重试大概率重复失败，还会反复烧 token
+        assertEquals(AiException.CODE_INVALID_RESPONSE, exception.getCode());
         verifyNoInteractions(knowledgeSearchService);
+    }
+
+    /**
+     * 回归：诊断必须关掉思考链。
+     *
+     * <p>qwen4-max 默认带 reasoning_content，长诊断 prompt 下思考会把 max_tokens 吃光，
+     * message.content 为空 → 解析失败报「格式异常」（2026-12-18 实测 1500 tokens 全花在思考上）。
+     */
+    @Test
+    void diagnoseDisablesThinkingChain() {
+        expectQwenRequest()
+                .andExpect(jsonPath("$.enable_thinking").value(false))
+                .andRespond(qwenResponse("{\"summary\":\"ok\",\"severity\":\"HIGH\",\"confidence\":0.5}"));
+
+        AiDiagnoseResponse response = service.diagnose(diagnoseRequest(), USER_ID);
+
+        assertEquals("ok", response.getSummary());
+    }
+
+    /** 普通问答不强制关思考：只有需要严格 JSON 的诊断才关。 */
+    @Test
+    void chatDoesNotSendEnableThinkingFlag() {
+        AiChatRequest request = new AiChatRequest();
+        request.setQuestion("如何重启？");
+        request.setUseRag(false);
+        expectQwenRequest()
+                .andExpect(jsonPath("$.enable_thinking").doesNotExist())
+                .andRespond(qwenResponse("先检查依赖，再滚动重启。"));
+
+        assertEquals("先检查依赖，再滚动重启。", service.chat(request, USER_ID).getAnswer());
     }
 
     private ResponseActions expectQwenRequest() {
