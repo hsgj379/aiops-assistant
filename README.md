@@ -304,11 +304,21 @@ CRITICAL 级别，15625ms，5 条可能原因 + 9 条证据 + 5 步排查 + 5 �
 
 ```powershell
 Set-Location aiops-server
-$env:IT_MYSQL_URL = "jdbc:mysql://127.0.0.1:33306/aiops_it?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai"
+$env:IT_MYSQL_URL = "jdbc:mysql://127.0.0.1:3307/aiops_it?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai"
 $env:IT_MYSQL_USERNAME = "it_user"
 $env:IT_MYSQL_PASSWORD = "it_pass"
 mvn -Dtest=DiagnosisReliabilityMySqlIT test
 ```
+
+目标库只需一个**空库**（`@DataJpaTest` + `ddl-auto=create-drop` 自己建表，测完销毁）。用本项目 Compose 自带 MySQL（`127.0.0.1:3307`）时建库建号：
+
+```sql
+CREATE DATABASE IF NOT EXISTS aiops_it CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER IF NOT EXISTS 'it_user'@'%' IDENTIFIED WITH mysql_native_password BY 'it_pass';
+GRANT ALL PRIVILEGES ON aiops_it.* TO 'it_user'@'%';
+```
+
+最近一次实测（2026-12-21，本地 Compose MySQL 8.0.26）：**10 个用例全绿，6.8s**。
 
 > 集成测试会清空 `diagnosis_results` 与 `alerts`，**严禁**连接开发库或生产库。未使用 Testcontainers 的原因（JDK 8 下 Testcontainers 1.19.8 与 Docker 29 API 不兼容）及完整说明见 [docs/deployment.md](docs/deployment.md#9-测试与集成测试)。
 
