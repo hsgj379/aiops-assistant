@@ -182,6 +182,24 @@ class AiServiceImplTest {
         assertInvalidDiagnosis("{not-json}");
     }
 
+    /**
+     * 回归：输出被 max_tokens 截断时必须单独报「截断」，不能混进「格式异常」。
+     *
+     * <p>2026-12-18 实测：带 RAG 上下文时模型输出 3280 字、finish_reason=length、
+     * completion_tokens 打满 1500，JSON 缺右括号，旧逻辑只报「格式异常」，排查方向被带偏。
+     */
+    @Test
+    void diagnoseReportsTruncationInsteadOfFormatError() {
+        expectQwenRequest().andRespond(qwenTruncatedResponse("{\"summary\":\"连接池耗尽\",\"severity\":\"CRITICAL\""));
+
+        AiException exception = assertThrows(AiException.class,
+                () -> service.diagnose(diagnoseRequest(), USER_ID));
+
+        assertEquals(502, exception.getStatus());
+        assertEquals(AiException.CODE_INVALID_RESPONSE, exception.getCode());
+        assertTrue(exception.getMessage().contains("截断"), "应提示输出被截断，实际: " + exception.getMessage());
+    }
+
     private void assertInvalidDiagnosis(String modelContent) {
         expectQwenRequest().andRespond(qwenResponse(modelContent));
 
@@ -237,6 +255,15 @@ class AiServiceImplTest {
     private ResponseCreator qwenResponse(String content) {
         ObjectNode root = objectMapper.createObjectNode();
         root.putArray("choices").addObject().putObject("message").put("content", content);
+        return withSuccess(root.toString(), MediaType.APPLICATION_JSON);
+    }
+
+    /** finish_reason=length：模拟输出撞到 max_tokens 上限被截断。 */
+    private ResponseCreator qwenTruncatedResponse(String content) {
+        ObjectNode root = objectMapper.createObjectNode();
+        root.putArray("choices").addObject()
+                .put("finish_reason", "length")
+                .putObject("message").put("content", content);
         return withSuccess(root.toString(), MediaType.APPLICATION_JSON);
     }
 

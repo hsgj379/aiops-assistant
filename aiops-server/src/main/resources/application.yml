@@ -95,7 +95,9 @@ aiops:
     model: ${CHAT_MODEL:${AI_MODEL:qwen4-max}}
     connect-timeout: ${AI_CONNECT_TIMEOUT:5000}
     read-timeout: ${AI_TIMEOUT:${AI_READ_TIMEOUT:60000}}
-    max-output-tokens: ${AI_MAX_OUTPUT_TOKENS:1500}
+    # 诊断输出是长 JSON（摘要+原因+证据+步骤+建议），1500 会在带 RAG 上下文时被截断，
+    # 表现为 finish_reason=length、JSON 无右括号，最终报"格式异常"；默认给到 4000
+    max-output-tokens: ${AI_MAX_OUTPUT_TOKENS:4000}
   embedding:
     model: ${EMBEDDING_MODEL:text-embedding-v4}
     dimension: ${EMBEDDING_DIMENSION:1024}

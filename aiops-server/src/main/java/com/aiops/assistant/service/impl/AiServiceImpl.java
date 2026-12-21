@@ -337,12 +337,22 @@ public class AiServiceImpl implements AiService {
             throw new AiException(502, "AI 模型未返回内容，请稍后重试");
         }
         JsonNode content;
+        JsonNode choice;
         try {
-            content = objectMapper.readTree(responseBody)
-                    .path("choices").path(0).path("message").path("content");
+            choice = objectMapper.readTree(responseBody).path("choices").path(0);
+            content = choice.path("message").path("content");
         } catch (JsonProcessingException ex) {
             log.warn("AI 响应 JSON 解析失败: {}", ex.getClass().getSimpleName());
             throw new AiException(502, "AI 服务返回格式异常，请稍后重试");
+        }
+        // finish_reason=length 说明输出被 max_tokens 截断：此时 JSON 必然缺少右括号，
+        // 若继续走"格式异常"分支会误导排查方向（真因是输出预算不足，不是模型不听话）
+        if ("length".equals(choice.path("finish_reason").asText())) {
+            log.warn("AI 输出被截断: max_tokens={}，需调大 AI_MAX_OUTPUT_TOKENS 或精简输入",
+                    properties.getMaxOutputTokens());
+            throw new AiException(502,
+                    "AI 输出被截断（达到 max_tokens 上限），请调大输出上限或精简输入后重试",
+                    AiException.CODE_INVALID_RESPONSE);
         }
         if (!content.isTextual() || !StringUtils.hasText(content.asText())) {
             throw new AiException(502, "AI 模型未返回有效内容，请稍后重试");

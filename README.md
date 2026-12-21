@@ -296,7 +296,7 @@ CRITICAL 级别，15625ms，5 条可能原因 + 9 条证据 + 5 步排查 + 5 �
 
 **CI（GitHub Actions，[`.github/workflows/ci.yml`](.github/workflows/ci.yml)）**：每次 push / PR 到 `main` 自动执行三个 job——后端 `mvn -B test`（JDK 8）、前端 `npm ci && npm run build`（Node 20，含 `vue-tsc --noEmit` 类型检查）、MCP `pytest`（Python 3.12）。三者都不依赖外部服务。
 
-**单元测试**：`Set-Location aiops-server; mvn test`，JUnit 5 + Mockito，共 **117 个用例**，不连接真实 MySQL、不调用 DashScope、不启动 Spring 容器。
+**单元测试**：`Set-Location aiops-server; mvn test`，JUnit 5 + Mockito，共 **118 个用例**，不连接真实 MySQL、不调用 DashScope、不启动 Spring 容器。
 
 **MCP 契约测试**：`Set-Location aiops-mcp; pytest -q`，共 **8 个用例**，校验 6 个 Tool 的注册名、必填参数的 JSON Schema、越界参数收敛（`top_k` / `size`）、后端异常到 `[AIOps Error]` 的映射，以及 HTTP 客户端「只对幂等 GET 自动重试」的重试策略；不访问后端。
 
