@@ -81,7 +81,8 @@ public class EmbeddingServiceImpl implements EmbeddingService {
 
     private void ensureConfigured() {
         if (!aiProperties.isConfigured() || !StringUtils.hasText(aiProperties.getBaseUrl())) {
-            throw new AiException(503, "Embedding 服务未配置：请检查 AI 服务地址和密钥配置");
+            throw new AiException(503, "Embedding 服务未配置：请检查 AI 服务地址和密钥配置",
+                    AiException.CODE_NOT_CONFIGURED);
         }
     }
 
@@ -135,7 +136,8 @@ public class EmbeddingServiceImpl implements EmbeddingService {
         int status = response.getStatusCodeValue();
         if (status == 401 || status == 403) {
             log.warn("Embedding 服务鉴权失败: status={}", status);
-            throw new AiException(502, "Embedding 服务鉴权失败，请检查服务端密钥配置");
+            throw new AiException(502, "Embedding 服务鉴权失败，请检查服务端密钥配置",
+                    AiException.CODE_AUTH_FAILED);
         }
         if (status == 429) {
             log.warn("Embedding 服务限流: status={}", status);
@@ -169,7 +171,7 @@ public class EmbeddingServiceImpl implements EmbeddingService {
             root = objectMapper.readTree(responseBody);
         } catch (JsonProcessingException ex) {
             log.warn("Embedding 响应 JSON 解析失败: {}", ex.getClass().getSimpleName());
-            throw new AiException(502, INVALID_RESPONSE_MESSAGE);
+            throw new AiException(502, INVALID_RESPONSE_MESSAGE, AiException.CODE_INVALID_RESPONSE);
         }
 
         JsonNode data = root == null ? null : root.get("data");
@@ -219,6 +221,6 @@ public class EmbeddingServiceImpl implements EmbeddingService {
 
     private AiException invalidResponse(String reason) {
         log.warn("Embedding 响应校验失败: {}", reason);
-        return new AiException(502, INVALID_RESPONSE_MESSAGE);
+        return new AiException(502, INVALID_RESPONSE_MESSAGE, AiException.CODE_INVALID_RESPONSE);
     }
 }
