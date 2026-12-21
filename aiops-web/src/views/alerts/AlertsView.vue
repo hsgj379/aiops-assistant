@@ -158,12 +158,26 @@
         <el-alert
           v-if="detail.latestDiagnosis"
           :title="detail.latestDiagnosis.summary || '（无摘要）'"
-          :type="detail.latestDiagnosis.severity === 'critical' ? 'error' : detail.latestDiagnosis.severity === 'major' ? 'warning' : 'info'"
-          :description="(detail.latestDiagnosis.ragRefs ? 'RAG 命中引用: ' + detail.latestDiagnosis.ragRefs : '无 RAG 引用') + (detail.latestDiagnosis.createdAt ? '  ·  ' + formatTime(detail.latestDiagnosis.createdAt) : '')"
+          :type="detail.severity === 'critical' ? 'error' : detail.severity === 'major' ? 'warning' : 'info'"
           show-icon
           :closable="false"
           style="margin-bottom:12px"
-        />
+        >
+          <template #default>
+            <div v-if="detail.latestDiagnosis.ragRefs" class="rag-refs">
+              <div class="rag-refs-title">引用依据</div>
+              <template v-if="ragRefsParsed.items.length">
+                <div v-for="(r, i) in ragRefsParsed.items" :key="i" class="rag-ref-line">
+                  {{ r.title }} · chunk #{{ r.chunkId }}<template v-if="r.score !== null"> · score {{ r.score.toFixed(4) }}</template>
+                </div>
+              </template>
+              <!-- 解析失败：原样折行显示，不白屏 -->
+              <pre v-else class="rag-refs-raw">{{ detail.latestDiagnosis.ragRefs }}</pre>
+            </div>
+            <div v-else class="muted">无 RAG 引用</div>
+            <div v-if="detail.latestDiagnosis.createdAt" class="muted" style="margin-top:4px">诊断时间：{{ formatTime(detail.latestDiagnosis.createdAt) }}</div>
+          </template>
+        </el-alert>
         <el-alert v-else title="该告警暂无 AI 诊断记录" type="info" show-icon :closable="false" style="margin-bottom:12px" />
 
         <!-- JSON 区块 -->
@@ -199,7 +213,7 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
@@ -294,7 +308,25 @@ function openDetail(row: AlertResponse) {
   // 拉详情覆盖基础信息
   detailLoading.value = true
   getAlert(row.id)
-    .then((d) => (detail.value = d))
+    .then((d) => {
+      // 后端 detail() 返回 {alert, incident?, latestDiagnosis?} 三层 Map，不能整体覆盖给 detail。
+      // 拆包：alert 是主体，incident / latestDiagnosis 是详情接口额外挂上的字段。
+      const merged: AlertResponse = { ...d.alert }
+      if (d.incident) {
+        merged.incidentId = d.incident.id
+        merged.incidentTitle = d.incident.title
+      }
+      if (d.latestDiagnosis) {
+        merged.latestDiagnosis = {
+          summary: d.latestDiagnosis.conclusion ?? null,
+          severity: d.latestDiagnosis.status ?? null,
+          ragHit: d.latestDiagnosis.ragHit ?? undefined,
+          ragRefs: d.latestDiagnosis.ragRefs ?? null,
+          createdAt: d.latestDiagnosis.createdAt ?? null
+        }
+      }
+      detail.value = merged
+    })
     .catch((e) => ElMessage.error((e as Error).message || '加载详情失败'))
     .finally(() => (detailLoading.value = false))
 }
@@ -394,6 +426,41 @@ function tryPrettyJson(s?: string | null): string {
   }
 }
 
+// ragRefs 后端落库为 KnowledgeSource[] 的 JSON 字符串，历史上也可能直接是已解析数组。
+// 两种输入都兼容；解析失败时 items 为空，模板降级原样折行显示。
+interface RagRefItem {
+  title: string
+  chunkId: number | string
+  score: number | null
+}
+
+function parseRagRefs(raw: unknown): { items: RagRefItem[] } {
+  if (raw == null || raw === '') return { items: [] }
+  let data: unknown = raw
+  if (typeof data === 'string') {
+    try {
+      data = JSON.parse(data)
+    } catch {
+      return { items: [] }
+    }
+  }
+  if (!Array.isArray(data)) return { items: [] }
+  const items: RagRefItem[] = data.map((it) => {
+    if (it && typeof it === 'object') {
+      const o = it as Record<string, unknown>
+      return {
+        title: String(o.title ?? o.knowledgeTitle ?? '知识库'),
+        chunkId: (o.chunkId ?? o.chunkIndex ?? o.id ?? '—') as number | string,
+        score: typeof o.score === 'number' ? o.score : null
+      }
+    }
+    return { title: String(it), chunkId: '—', score: null }
+  })
+  return { items }
+}
+
+const ragRefsParsed = computed(() => parseRagRefs(detail.value?.latestDiagnosis?.ragRefs))
+
 onMounted(async () => {
   pageLoading.value = true
   try {
@@ -463,6 +530,26 @@ onMounted(async () => {
   font-size: 14px;
   font-weight: 600;
   margin: 14px 0 8px;
+}
+.rag-refs-title {
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.rag-ref-line {
+  font-size: 13px;
+  line-height: 1.6;
+  color: #374151;
+}
+.rag-refs-raw {
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 4px;
+  padding: 6px 8px;
+  font-size: 12px;
+  white-space: pre-wrap;
+  word-break: break-all;
+  margin: 0;
 }
 .json-pre {
   background: #f9fafb;

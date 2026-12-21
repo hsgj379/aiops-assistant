@@ -1,5 +1,5 @@
 import request from './request'
-import type { AiChatResult, AiDiagnoseResult } from '@/types/api'
+import type { AiChatResult, AiDiagnoseResult, DiagnosisRecord, SpringPage } from '@/types/api'
 
 export function chat(payload: {
   question: string
@@ -21,4 +21,14 @@ export function diagnose(payload: {
   knowledgeIds?: number[]
 }): Promise<AiDiagnoseResult> {
   return request.post('/ai/diagnose', payload)
+}
+
+/** 诊断历史列表 GET /api/diagnoses（后端按 creatorId 过滤，0-based 分页） */
+export function listDiagnoses(params: {
+  status?: string
+  page?: number
+  size?: number
+}): Promise<SpringPage<DiagnosisRecord>> {
+  const page = (params.page ?? 1) - 1
+  return request.get('/diagnoses', { params: { ...params, page, size: params.size ?? 10 } })
 }

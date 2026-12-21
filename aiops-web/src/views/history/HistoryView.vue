@@ -90,11 +90,55 @@
 
         <!-- Tab 3: Diagnoses 历史 -->
         <el-tab-pane label="AI 诊断历史" name="diagnoses">
-          <el-empty description="后端暂未提供 AI 诊断历史列表接口" :image-size="100">
-            <el-button type="primary" @click="$router.push('/ai/diagnose')">发起新诊断</el-button>
-          </el-empty>
+          <div class="tab-toolbar">
+            <el-select v-model="diagnosisStatus" placeholder="状态（全部）" clearable style="width:150px" size="small">
+              <el-option label="SUCCESS" value="SUCCESS" />
+              <el-option label="FAILED" value="FAILED" />
+              <el-option label="RUNNING" value="RUNNING" />
+              <el-option label="PENDING" value="PENDING" />
+            </el-select>
+            <el-button text @click="loadDiagnoses"><el-icon><Refresh /></el-icon>刷新</el-button>
+          </div>
+          <el-table :data="diagnosesPage?.content ?? []" v-loading="diagnosisLoading" stripe empty-text="暂无诊断记录" size="small">
+            <el-table-column prop="id" label="ID" width="70" />
+            <el-table-column prop="alertId" label="告警ID" width="90">
+              <template #default="{ row }">{{ row.alertId ?? '—' }}</template>
+            </el-table-column>
+            <el-table-column label="状态" width="100">
+              <template #default="{ row }">
+                <el-tag :type="diagStatusTag(row.status)" effect="plain" size="small">{{ row.status || '—' }}</el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column prop="conclusion" label="结论" min-width="240" show-overflow-tooltip>
+              <template #default="{ row }">{{ row.conclusion || row.errorMessage || '—' }}</template>
+            </el-table-column>
+            <el-table-column label="RAG" width="80">
+              <template #default="{ row }">
+                <el-tag :type="row.ragHit ? 'success' : 'info'" effect="plain" size="small">{{ row.ragHit ? '命中' : '未命中' }}</el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column label="耗时" width="90">
+              <template #default="{ row }">{{ row.durationMs != null ? row.durationMs + 'ms' : '—' }}</template>
+            </el-table-column>
+            <el-table-column label="创建时间" width="160">
+              <template #default="{ row }">{{ fmt(row.createdAt) }}</template>
+            </el-table-column>
+          </el-table>
+          <div class="pagination-bar">
+            <el-pagination
+              v-model:current-page="diagnosisPager.page"
+              v-model:page-size="diagnosisPager.size"
+              :page-sizes="[10, 20, 50]"
+              :total="diagnosesPage?.totalElements ?? 0"
+              layout="total, sizes, prev, pager, next"
+              background
+              small
+              @current-change="loadDiagnoses"
+              @size-change="loadDiagnoses"
+            />
+          </div>
           <div class="muted note">
-            后端 /api/ai/diagnose 当前为无状态调用，响应结果未落库。待后端补充 DiagnosisResult 持久化与 list endpoint 后，此处将展示带分页的诊断历史。
+            <el-button text type="primary" @click="$router.push('/ai/diagnose')">发起新诊断 →</el-button>
           </div>
         </el-tab-pane>
       </el-tabs>
@@ -106,7 +150,15 @@
 import { onMounted, reactive, ref } from 'vue'
 import { listAlerts } from '@/api/alerts'
 import { listIncidents } from '@/api/incidents'
-import type { AlertResponse, AlertStatus, IncidentResponse, IncidentStatus, SpringPage } from '@/types/api'
+import { listDiagnoses } from '@/api/ai'
+import type {
+  AlertResponse,
+  AlertStatus,
+  IncidentResponse,
+  IncidentStatus,
+  DiagnosisRecord,
+  SpringPage
+} from '@/types/api'
 
 const activeTab = ref<'alerts' | 'incidents' | 'diagnoses'>('alerts')
 
@@ -121,6 +173,12 @@ const incidentLoading = ref(false)
 const incidentsPage = ref<SpringPage<IncidentResponse> | null>(null)
 const incidentStatus = ref<IncidentStatus | ''>('')
 const incidentPager = reactive({ page: 1, size: 10 })
+
+// Diagnoses
+const diagnosisLoading = ref(false)
+const diagnosesPage = ref<SpringPage<DiagnosisRecord> | null>(null)
+const diagnosisStatus = ref('')
+const diagnosisPager = reactive({ page: 1, size: 10 })
 
 async function loadAlerts() {
   alertLoading.value = true
@@ -154,9 +212,26 @@ async function loadIncidents() {
   }
 }
 
+async function loadDiagnoses() {
+  diagnosisLoading.value = true
+  try {
+    diagnosesPage.value = await listDiagnoses({
+      status: diagnosisStatus.value || undefined,
+      page: diagnosisPager.page,
+      size: diagnosisPager.size
+    })
+    diagnosisPager.page = (diagnosesPage.value?.number ?? 0) + 1
+  } catch (e) {
+    console.warn('load diagnoses failed', e)
+  } finally {
+    diagnosisLoading.value = false
+  }
+}
+
 function onTabChange(tab: string) {
   if (tab === 'alerts' && !alertsPage.value) loadAlerts()
   if (tab === 'incidents' && !incidentsPage.value) loadIncidents()
+  if (tab === 'diagnoses' && !diagnosesPage.value) loadDiagnoses()
 }
 
 function sevTag(s: string): '' | 'danger' | 'warning' | 'info' {
@@ -178,6 +253,12 @@ function incStatusTag(s: string): '' | 'danger' | 'warning' | 'success' | 'info'
   if (s === 'RESOLVED') return 'success'
   if (s === 'CLOSED') return 'info'
   return ''
+}
+function diagStatusTag(s: string | null): '' | 'danger' | 'warning' | 'success' | 'info' {
+  if (s === 'SUCCESS') return 'success'
+  if (s === 'FAILED') return 'danger'
+  if (s === 'RUNNING' || s === 'PENDING') return 'warning'
+  return 'info'
 }
 function fmt(t?: string | null): string {
   if (!t) return '—'

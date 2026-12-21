@@ -204,6 +204,22 @@ export interface DiagnosisSummary {
   createdAt?: string | null
 }
 
+/** 后端 GET /api/diagnoses 返回的诊断历史记录（镜像 DiagnosisResultResponse） */
+export interface DiagnosisRecord {
+  id: number
+  alertId: number | null
+  status: string | null
+  conclusion: string | null
+  source: string | null
+  ragHit: boolean | null
+  ragRefs: string | null
+  durationMs: number | null
+  attempts: number | null
+  errorMessage: string | null
+  errorCode: string | null
+  createdAt: string | null
+}
+
 export interface AlertStats {
   total: number
   firingCount: number

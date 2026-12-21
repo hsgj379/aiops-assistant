@@ -8,7 +8,8 @@
       </el-result>
     </div>
 
-    <template v-else>
+    <!-- 首屏数据未就绪不渲染，避免「修订 0 / 字数 0」空态闪现 -->
+    <template v-else-if="loaded">
       <!-- 头部信息 -->
       <div class="section-card">
         <div class="flex-between">
@@ -146,7 +147,9 @@ import KnowledgeFormDialog from '@/components/knowledge/KnowledgeFormDialog.vue'
 
 const props = defineProps<{ id: string }>()
 
-const loading = ref(false)
+// 首屏即加载态，loaded 在首屏数据就绪后才置 true，避免「修订 0 / 字数 0」闪现
+const loading = ref(true)
+const loaded = ref(false)
 const refreshing = ref(false)
 const saving = ref(false)
 const indexing = ref(false)
@@ -203,6 +206,7 @@ async function loadDetail() {
   try {
     detail.value = await getKnowledgeBase(kbId.value)
     content.value = detail.value.content || ''
+    loaded.value = true
   } catch (e) {
     loadError.value = (e as Error).message || '加载失败'
     detail.value = null

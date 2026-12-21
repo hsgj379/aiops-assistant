@@ -35,12 +35,12 @@
           </template>
         </el-table-column>
         <template #empty>
-          <el-empty description="暂无知识库，点击右上角创建">
+          <el-empty v-if="!loading" description="暂无知识库，点击右上角创建">
             <el-button type="primary" @click="openCreate">新建知识库</el-button>
           </el-empty>
         </template>
       </el-table>
-      <div class="pagination">
+      <div class="pagination" v-if="!loading">
         <el-pagination
           v-model:current-page="page"
           v-model:page-size="size"
@@ -67,7 +67,8 @@ import type { KnowledgeBase, KnowledgeBaseDetail } from '@/types/api'
 import KnowledgeFormDialog from '@/components/knowledge/KnowledgeFormDialog.vue'
 
 const router = useRouter()
-const loading = ref(false)
+// 首屏即处于加载态，避免数据返回前渲染「共 0 条」空态闪现
+const loading = ref(true)
 const list = ref<KnowledgeBase[]>([])
 const total = ref(0)
 const page = ref(1)

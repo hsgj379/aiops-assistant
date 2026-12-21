@@ -54,12 +54,12 @@
       </div>
       <div v-else v-loading="loading">
         <div class="section-card">
-          <div class="flex-between" style="align-items:flex-start">
-            <div>
+          <div class="flex-between diag-head" style="align-items:flex-start">
+            <div class="diag-head-main">
               <div class="muted" style="margin-bottom:6px">故障摘要</div>
               <h2 style="margin:0;font-size:18px;line-height:1.5">{{ result?.summary || '—' }}</h2>
             </div>
-            <div class="gap-8" style="flex-wrap:wrap;justify-content:flex-end">
+            <div class="gap-8 diag-head-tags" style="flex-wrap:wrap;justify-content:flex-end">
               <el-tag v-if="result?.severity" :type="severityType(result.severity)" size="large" effect="dark">{{ result.severity }}</el-tag>
               <el-tag v-if="result?.ragUsed !== undefined" :type="result.ragUsed ? 'success' : 'info'" size="small">{{ result.ragUsed ? 'RAG 已引用' : '未使用 RAG' }}</el-tag>
               <el-tag v-if="result?.ragDegraded" type="warning" size="small">异常降级</el-tag>
@@ -246,7 +246,8 @@ onMounted(loadKbOptions)
 <style scoped>
 .diag-layout {
   display: grid;
-  grid-template-columns: 340px 1fr;
+  /* 子项 min-width 默认 auto，1fr 会被摘要长文本撑宽顶破视口；minmax(0,...) 允许列收缩 */
+  grid-template-columns: 340px minmax(0, 1fr);
   gap: 16px;
   align-items: start;
 }
@@ -255,6 +256,29 @@ onMounted(loadKbOptions)
   top: 0;
   max-height: calc(100vh - 140px);
   overflow-y: auto;
+  min-width: 0;
+}
+.diag-result {
+  min-width: 0;
+}
+/* 顶部摘要 + 徽标：摘要列必须可收缩，否则 CRITICAL / RAG 徽标被挤出可视区 */
+.diag-head {
+  gap: 12px;
+}
+.diag-head-main {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.diag-head-main h2 {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.diag-head-tags {
+  flex: 0 0 auto;
+}
+/* 两列栅格（可能原因 / 证据）也要允许收缩，长英文/URL 不撑破列 */
+.diag-result :deep(.el-col) {
+  min-width: 0;
 }
 .center-block {
   min-height: 300px;
@@ -266,6 +290,8 @@ onMounted(loadKbOptions)
   margin: 0;
   padding-left: 20px;
   line-height: 1.9;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 .source-line {
   display: flex;
@@ -282,5 +308,15 @@ onMounted(loadKbOptions)
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* 窄屏降为单列：表单在上、结果在下，避免两列互相挤压 */
+@media (max-width: 1200px) {
+  .diag-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .diag-form {
+    position: static;
+    max-height: none;
+  }
 }
 </style>
