@@ -342,6 +342,24 @@ class DiagnosisServiceImplTest {
         return dr;
     }
 
+    @Test
+    void success_persistsPromptAndCompletionTokens() {
+        when(repository.claimPending(eq(1L), anyString(), any())).thenReturn(1);
+        when(repository.findById(1L)).thenReturn(Optional.of(snapshot(1L, 9L, 1)));
+        when(alertRepository.findById(9L)).thenReturn(Optional.of(new Alert()));
+        AiDiagnoseResponse aiResponse = response("qwen-plus");
+        aiResponse.setPromptTokens(520);
+        aiResponse.setCompletionTokens(180);
+        when(aiService.diagnose(any(), any())).thenReturn(aiResponse);
+        when(repository.completeSuccess(anyLong(), anyString(), any(), any(), any(), any(), any(),
+                any(), any(), any(), any(), any(), any(), any())).thenReturn(1);
+
+        service.executeDiagnosis(1L);
+
+        verify(repository).completeSuccess(eq(1L), anyString(), any(), any(), any(), any(), any(),
+                any(), any(), any(), eq(520), eq(180), any(), any());
+    }
+
     private static AiDiagnoseResponse response(String model) {
         AiDiagnoseResponse r = new AiDiagnoseResponse();
         r.setModel(model);

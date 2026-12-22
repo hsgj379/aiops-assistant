@@ -23,6 +23,10 @@ public class AiDiagnoseResponse {
     private String confidenceNote;
     private String model;
     private long elapsedMs;
+    /** 模型响应 usage.prompt_tokens（上游未返回时为 null） */
+    private Integer promptTokens;
+    /** 模型响应 usage.completion_tokens（上游未返回时为 null） */
+    private Integer completionTokens;
     private boolean ragUsed;
     private boolean ragDegraded;
     private String ragMessage;
@@ -57,4 +61,8 @@ public class AiDiagnoseResponse {
     public void setModel(String model) { this.model = model; }
     public long getElapsedMs() { return elapsedMs; }
     public void setElapsedMs(long elapsedMs) { this.elapsedMs = elapsedMs; }
+    public Integer getPromptTokens() { return promptTokens; }
+    public void setPromptTokens(Integer promptTokens) { this.promptTokens = promptTokens; }
+    public Integer getCompletionTokens() { return completionTokens; }
+    public void setCompletionTokens(Integer completionTokens) { this.completionTokens = completionTokens; }
 }

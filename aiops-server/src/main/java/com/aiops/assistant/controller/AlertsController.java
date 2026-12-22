@@ -5,6 +5,7 @@ import com.aiops.assistant.dto.AlertResponse;
 import com.aiops.assistant.dto.AlertStatsResponse;
 import com.aiops.assistant.dto.DiagnosisResultResponse;
 import com.aiops.assistant.dto.IncidentDetailResponse;
+import com.aiops.assistant.entity.DiagnosisResult;
 import com.aiops.assistant.repository.AlertIncidentRepository;
 import com.aiops.assistant.repository.DiagnosisResultRepository;
 import com.aiops.assistant.service.AlertService;
@@ -89,9 +90,13 @@ public class AlertsController {
             }
         }
 
-        // 最新诊断
-        diagnosisResultRepository.findFirstByAlertIdOrderByCreatedAtDesc(id)
-                .ifPresent(d -> detail.put("latestDiagnosis", DiagnosisResultResponse.from(d)));
+        // 最新诊断：只取当前用户可见的记录（系统自动诊断 OR 本人手动诊断），
+        // 不能把其他用户对同一告警的手动诊断结果暴露出来
+        List<DiagnosisResult> visible = diagnosisResultRepository
+                .findVisibleByAlertIdOrderByCreatedAtDesc(id, userId, PageRequest.of(0, 1));
+        if (!visible.isEmpty()) {
+            detail.put("latestDiagnosis", DiagnosisResultResponse.from(visible.get(0)));
+        }
 
         return Result.ok(detail);
     }

@@ -83,6 +83,10 @@ logging:
 
 # App
 aiops:
+  cors:
+    # 允许携带凭证跨域的来源（逗号分隔，支持 * 通配）；默认仅本机开发/预览地址。
+    # 部署到自定义域名时通过环境变量显式配置，禁止配置成 *。
+    allowed-origin-patterns: "${CORS_ALLOWED_ORIGIN_PATTERNS:http://localhost:*,http://127.0.0.1:*}"
   security:
     jwt:
       # Base64 编码的 256-bit 以上密钥，必须通过环境变量注入；为空时应用启动即失败

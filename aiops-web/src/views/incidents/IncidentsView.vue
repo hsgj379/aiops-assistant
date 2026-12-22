@@ -292,14 +292,15 @@ watch(
 )
 
 function severityTagType(s: string): '' | 'danger' | 'warning' | 'success' | 'info' {
-  switch (s) {
-    case 'critical':
+  switch ((s || '').trim().toUpperCase()) {
+    case 'CRITICAL':
       return 'danger'
-    case 'major':
+    case 'MAJOR':
       return 'warning'
-    case 'minor':
+    case 'MINOR':
       return 'info'
-    case 'warn':
+    case 'WARN':
+    case 'WARNING':
       return 'warning'
     default:
       return ''

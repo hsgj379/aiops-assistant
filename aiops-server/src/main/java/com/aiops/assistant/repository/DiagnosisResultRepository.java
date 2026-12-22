@@ -30,6 +30,22 @@ public interface DiagnosisResultRepository extends JpaRepository<DiagnosisResult
     Optional<DiagnosisResult> findFirstByAlertIdOrderByCreatedAtDesc(Long alertId);
 
     /**
+     * 告警详情页用的「可见的最新诊断」：可见口径与历史列表一致——
+     * {@code creator_id IS NULL}（系统自动诊断）或归属当前用户。
+     *
+     * <p>不能用 {@link #findFirstByAlertIdOrderByCreatedAtDesc(Long)}：同一告警下
+     * 其他用户手动诊断（source=MANUAL，creator_id=他人）不能被当前用户看到，
+     * 否则会绕过 {@code DiagnosisService.history} 的可见性规则泄露诊断结论。
+     * 用 {@code Pageable} 限定取最新一条。
+     */
+    @Query("SELECT d FROM DiagnosisResult d WHERE d.alertId = :alertId " +
+           "AND (d.creatorId IS NULL OR d.creatorId = :creatorId) " +
+           "ORDER BY d.createdAt DESC")
+    List<DiagnosisResult> findVisibleByAlertIdOrderByCreatedAtDesc(@Param("alertId") Long alertId,
+                                                                  @Param("creatorId") Long creatorId,
+                                                                  Pageable pageable);
+
+    /**
      * 可见范围查询：{@code creator_id IS NULL}（Webhook 自动诊断，归系统）或归属当前用户。
      *
      * <p>与 {@code AlertRepository} / {@code IncidentRepository} 的可见性口径保持一致：

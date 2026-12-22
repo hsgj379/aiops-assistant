@@ -157,7 +157,7 @@ Windows PowerShell 下建议先 `Set-Content` 或确保 `chcp 65001`，避免中
 | 后端未启动 | `[AIOps Error] 无法连接到 http://...` |
 | Token 过期 | `[AIOps Error] 认证失败 (401)` |
 | 资源不存在 | `[AIOps Error] 资源不存在 (404): ...` |
-| 超时（默认 30s） | `[AIOps Error] 请求超时 ...` |
+| 超时（默认 70s，可用 `AIOPS_API_TIMEOUT` 覆盖） | `[AIOps Error] 请求超时 ...` |
 | 业务异常 | `[AIOps Error] 请求错误 (xxx): <message>` |
 
 所有错误都会被 Tool 捕获并格式化成 `TextContent`，不会抛到 MCP 框架层。
@@ -185,5 +185,5 @@ for c in r: print(c.text)
 ## 9. 已知限制
 
 - `POST /api/kb/search` 的 `topK` 范围是 1~10（后端校验），MCP Tool 层已经在 1~10 内再 clamp 一次。
-- `diagnose_alert` 是**同步阻塞**调用（AI 模型响应慢可能 >30s）。如需更长等待时间请改 `http_client.py` 里的 `timeout`。
+- `diagnose_alert` 是**同步阻塞**调用（AI 模型响应慢时可能接近后端 `AI_TIMEOUT`，默认 60s）。客户端默认超时 70s（比后端多留 10s 余量），可用环境变量 `AIOPS_API_TIMEOUT` 调整；不要设得比后端小，否则会出现「后端已成功、客户端却报超时」。
 - mcp 1.12.1 在 Python 3.14 + pydantic 2.14 上需要对 `func_metadata.py` 做一行 `eval_type_backport → eval_type` 的兼容（见本仓库 `.gitignore` 上方备注）。本项目 `pyproject.toml` 声明 `python >= 3.12`，pydantic 建议 `2.10 ~ 2.13`。

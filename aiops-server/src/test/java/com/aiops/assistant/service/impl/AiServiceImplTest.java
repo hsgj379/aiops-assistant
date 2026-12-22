@@ -252,6 +252,38 @@ class AiServiceImplTest {
                 .andExpect(jsonPath("$.stream").value(false));
     }
 
+    @Test
+    void diagnoseCapturesTokenUsageFromModelResponse() {
+        String diagnosis = "{\"summary\":\"ok\",\"severity\":\"HIGH\",\"confidence\":0.5}";
+        expectQwenRequest().andRespond(qwenResponseWithUsage(diagnosis, 321, 87));
+
+        AiDiagnoseResponse response = service.diagnose(diagnoseRequest(), USER_ID);
+
+        assertEquals(Integer.valueOf(321), response.getPromptTokens());
+        assertEquals(Integer.valueOf(87), response.getCompletionTokens());
+    }
+
+    @Test
+    void diagnoseLeavesTokenUsageNullWhenUsageMissingOrMalformed() {
+        String diagnosis = "{\"summary\":\"ok\",\"severity\":\"HIGH\",\"confidence\":0.5}";
+        ObjectNode root = objectMapper.createObjectNode();
+        root.putArray("choices").addObject().putObject("message").put("content", diagnosis);
+        root.putObject("usage").put("prompt_tokens", "not-a-number");
+        expectQwenRequest().andRespond(withSuccess(root.toString(), MediaType.APPLICATION_JSON));
+
+        AiDiagnoseResponse response = service.diagnose(diagnoseRequest(), USER_ID);
+
+        org.junit.jupiter.api.Assertions.assertNull(response.getPromptTokens());
+        org.junit.jupiter.api.Assertions.assertNull(response.getCompletionTokens());
+    }
+
+    private ResponseCreator qwenResponseWithUsage(String content, int promptTokens, int completionTokens) {
+        ObjectNode root = objectMapper.createObjectNode();
+        root.putArray("choices").addObject().putObject("message").put("content", content);
+        root.putObject("usage").put("prompt_tokens", promptTokens).put("completion_tokens", completionTokens);
+        return withSuccess(root.toString(), MediaType.APPLICATION_JSON);
+    }
+
     private ResponseCreator qwenResponse(String content) {
         ObjectNode root = objectMapper.createObjectNode();
         root.putArray("choices").addObject().putObject("message").put("content", content);

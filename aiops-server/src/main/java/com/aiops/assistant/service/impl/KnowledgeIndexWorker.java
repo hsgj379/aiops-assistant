@@ -89,8 +89,12 @@ public class KnowledgeIndexWorker {
         this.qdrantService = qdrantService;
         this.embeddingProperties = embeddingProperties;
         this.ragProperties = ragProperties;
-        this.transactionTemplate = transactionTemplate;
-        this.transactionTemplate.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        // 不能直接修改注入的 TransactionTemplate：Spring Boot 默认把它注册为单例 Bean，
+        // 其他服务（如 DiagnosisServiceImpl）也会注入同一个实例；在此 setPropagationBehavior
+        // 会把全局传播行为都改成 REQUIRES_NEW。这里复制一个 Worker 专用实例。
+        TransactionTemplate workerTxTemplate = new TransactionTemplate(transactionTemplate.getTransactionManager());
+        workerTxTemplate.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        this.transactionTemplate = workerTxTemplate;
     }
 
     public void process(Long id) {

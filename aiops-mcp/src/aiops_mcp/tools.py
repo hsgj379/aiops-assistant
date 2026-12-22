@@ -145,7 +145,7 @@ def register_tools(mcp: FastMCP) -> None:
 
         Args:
             severity: 告警级别过滤，如 CRITICAL / WARN / PENDING
-            status:   告警状态过滤，如 FIRING / RESOLVED / ACKNOWLEDGED
+            status:   告警状态过滤，如 FIRING / ACKED / RESOLVED / CLOSED
             service:  服务名模糊过滤
             page:     页码，从 0 开始，默认 0
             size:     每页条数，默认 20
@@ -187,7 +187,7 @@ def register_tools(mcp: FastMCP) -> None:
         分页列出 Incident。可按 status 过滤。
 
         Args:
-            status: Incident 状态过滤，如 FIRING / ACKNOWLEDGED / RESOLVED
+            status: Incident 状态过滤，如 OPEN / INVESTIGATING / RESOLVED / CLOSED
             page:   页码，从 0 开始，默认 0
             size:   每页条数，默认 20
         """

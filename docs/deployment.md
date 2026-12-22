@@ -200,7 +200,7 @@ $env:EMBEDDING_MODEL = "text-embedding-v4"
 $env:EMBEDDING_DIMENSION = "1024"
 $env:AI_CONNECT_TIMEOUT = "5000"      # 连接超时（毫秒）
 $env:AI_TIMEOUT = "60000"             # 读取超时（毫秒）
-$env:AI_MAX_OUTPUT_TOKENS = "1500"    # 单次最大输出 Token
+$env:AI_MAX_OUTPUT_TOKENS = "4000"    # 单次最大输出 Token
 $env:QDRANT_URL = "http://127.0.0.1:6333"
 $env:QDRANT_COLLECTION = "aiops_knowledge_v1"
 ```
@@ -477,10 +477,11 @@ java -jar target\aiops-server.jar --spring.profiles.active=docker
 | `EMBEDDING_BATCH_SIZE` | 10 | 10 | v4 单批最多 10 条 |
 | `AI_CONNECT_TIMEOUT` | 5000 | 5000 | 连接超时（毫秒） |
 | `AI_TIMEOUT` | 60000 | 60000 | 读取超时；`AI_READ_TIMEOUT` 为兼容回退变量 |
-| `AI_MAX_OUTPUT_TOKENS` | 1500 | 1500 | 单次请求最大输出 Token |
+| `AI_MAX_OUTPUT_TOKENS` | 4000 | 4000 | 单次请求最大输出 Token |
 | `WEBHOOK_SECRET` | （空，必填） | （空，必填） | Alertmanager Webhook HMAC-SHA256 密钥；为空时端点拒绝所有请求 |
 | `WEBHOOK_MAX_BODY_BYTES` | 1048576 | 1048576 | Webhook 请求体上限（1 MB），超限返回 413 |
 | `WEBHOOK_CORRELATION_MINUTES` | 5 | 5 | 告警关联事件的时间窗口（分钟） |
+| `CORS_ALLOWED_ORIGIN_PATTERNS` | `http://localhost:*,http://127.0.0.1:*` | 同左 | 允许携带凭证跨域的来源（逗号分隔，支持通配）；部署自定义域名时显式配置，禁止 `*` |
 | `AI_DIAGNOSIS_MAX_ATTEMPTS` | 3 | 3 | 单个诊断任务最大执行次数 |
 | `AI_DIAGNOSIS_RECOVERY_MS` | 3000 | 3000 | 诊断恢复调度器扫描间隔（毫秒） |
 | `AI_DIAGNOSIS_RUN_TIMEOUT_MS` | 300000 | 300000 | RUNNING 任务判定超时的时长（毫秒） |

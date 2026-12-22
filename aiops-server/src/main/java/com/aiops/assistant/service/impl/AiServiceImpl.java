@@ -102,11 +102,11 @@ public class AiServiceImpl implements AiService {
         ensureConfigured();
         RagInvocation rag = prepareRag(request.getUseRag(), request.getKnowledgeIds(), request.getQuestion(), userId);
         long start = System.currentTimeMillis();
-        String content = callModel(buildChatMessages(request.getQuestion(), rag.result.getContext()), false);
+        ModelCallResult call = callModel(buildChatMessages(request.getQuestion(), rag.result.getContext()), false);
         long elapsed = System.currentTimeMillis() - start;
 
         AiChatResponse response = new AiChatResponse();
-        response.setAnswer(content.trim());
+        response.setAnswer(call.content.trim());
         response.setModel(properties.getModel());
         response.setElapsedMs(elapsed);
         applyRag(response, rag);
@@ -121,17 +121,19 @@ public class AiServiceImpl implements AiService {
         RagInvocation rag = prepareRag(request.getUseRag(), request.getKnowledgeIds(),
                 buildRetrievalQuery(request), userId);
         long start = System.currentTimeMillis();
-        String content = callModel(buildDiagnoseMessages(request, rag.result.getContext()), true);
+        ModelCallResult call = callModel(buildDiagnoseMessages(request, rag.result.getContext()), true);
         long elapsed = System.currentTimeMillis() - start;
 
-        AiDiagnoseResponse response = parseDiagnosis(content);
+        AiDiagnoseResponse response = parseDiagnosis(call.content);
+        response.setPromptTokens(call.promptTokens);
+        response.setCompletionTokens(call.completionTokens);
         response.setModel(properties.getModel());
         response.setElapsedMs(elapsed);
         response.setConfidenceNote(CONFIDENCE_NOTE);
         applyRag(response, rag);
-        log.info("AI 诊断完成: userId={}, service={}, model={}, elapsedMs={}, ragUsed={}, ragDegraded={}",
+        log.info("AI 诊断完成: userId={}, service={}, model={}, elapsedMs={}, promptTokens={}, completionTokens={}, ragUsed={}, ragDegraded={}",
                 userId, request.getServiceName(), properties.getModel(), elapsed,
-                rag.result.isUsed(), rag.degraded);
+                call.promptTokens, call.completionTokens, rag.result.isUsed(), rag.degraded);
         return response;
     }
 
@@ -259,7 +261,7 @@ public class AiServiceImpl implements AiService {
         return message;
     }
 
-    private String callModel(List<Map<String, String>> messages, boolean disableThinking) {
+    private ModelCallResult callModel(List<Map<String, String>> messages, boolean disableThinking) {
         String baseUrl = properties.getBaseUrl() == null ? "" : properties.getBaseUrl().trim();
         if (baseUrl.endsWith("/")) {
             baseUrl = baseUrl.substring(0, baseUrl.length() - 1);
@@ -332,14 +334,16 @@ public class AiServiceImpl implements AiService {
         return false;
     }
 
-    private String extractContent(String responseBody) {
+    private ModelCallResult extractContent(String responseBody) {
         if (!StringUtils.hasText(responseBody)) {
             throw new AiException(502, "AI 模型未返回内容，请稍后重试");
         }
+        JsonNode root;
         JsonNode content;
         JsonNode choice;
         try {
-            choice = objectMapper.readTree(responseBody).path("choices").path(0);
+            root = objectMapper.readTree(responseBody);
+            choice = root.path("choices").path(0);
             content = choice.path("message").path("content");
         } catch (JsonProcessingException ex) {
             log.warn("AI 响应 JSON 解析失败: {}", ex.getClass().getSimpleName());
@@ -357,7 +361,23 @@ public class AiServiceImpl implements AiService {
         if (!content.isTextual() || !StringUtils.hasText(content.asText())) {
             throw new AiException(502, "AI 模型未返回有效内容，请稍后重试");
         }
-        return content.asText();
+        ModelCallResult result = new ModelCallResult();
+        result.content = content.asText();
+        // 解析 OpenAI 兼容响应的 usage，用于诊断成本统计；字段缺失或类型异常时保持 null，不影响主流程
+        JsonNode usage = root.path("usage");
+        result.promptTokens = intOrNull(usage.path("prompt_tokens"));
+        result.completionTokens = intOrNull(usage.path("completion_tokens"));
+        return result;
+    }
+
+    private Integer intOrNull(JsonNode node) {
+        return node.isNumber() && node.canConvertToInt() ? Integer.valueOf(node.asInt()) : null;
+    }
+
+    private static final class ModelCallResult {
+        private String content;
+        private Integer promptTokens;
+        private Integer completionTokens;
     }
 
     private AiDiagnoseResponse parseDiagnosis(String content) {

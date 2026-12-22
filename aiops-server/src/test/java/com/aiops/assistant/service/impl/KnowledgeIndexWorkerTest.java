@@ -73,7 +73,7 @@ class KnowledgeIndexWorkerTest {
     void setUp() {
         PlatformTransactionManager transactionManager = mock(PlatformTransactionManager.class);
         TransactionStatus transactionStatus = mock(TransactionStatus.class);
-        when(transactionManager.getTransaction(any(TransactionDefinition.class))).thenReturn(transactionStatus);
+        org.mockito.Mockito.lenient().when(transactionManager.getTransaction(any(TransactionDefinition.class))).thenReturn(transactionStatus);
         TransactionTemplate transactionTemplate = new TransactionTemplate(transactionManager);
         embeddingProperties = new EmbeddingProperties();
         embeddingProperties.setBatchSize(2);
@@ -83,6 +83,20 @@ class KnowledgeIndexWorkerTest {
         worker = new KnowledgeIndexWorker(taskRepository, knowledgeBaseRepository, chunkRepository,
                 chunkingService, embeddingService, qdrantService,
                 embeddingProperties, ragProperties, transactionTemplate);
+    }
+
+    @Test
+    void constructingWorkerDoesNotMutateSharedTransactionTemplate() {
+        PlatformTransactionManager transactionManager = mock(PlatformTransactionManager.class);
+        TransactionTemplate shared = new TransactionTemplate(transactionManager);
+        shared.setPropagationBehavior(TransactionDefinition.PROPAGATION_SUPPORTS);
+
+        new KnowledgeIndexWorker(taskRepository, knowledgeBaseRepository, chunkRepository,
+                chunkingService, embeddingService, qdrantService,
+                embeddingProperties, ragProperties, shared);
+
+        // Worker 内部需要 REQUIRES_NEW，但不得改到外部共享 Bean
+        assertEquals(TransactionDefinition.PROPAGATION_SUPPORTS, shared.getPropagationBehavior());
     }
 
     @Test

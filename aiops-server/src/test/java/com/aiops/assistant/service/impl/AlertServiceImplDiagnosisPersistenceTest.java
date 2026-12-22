@@ -11,6 +11,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
@@ -18,10 +19,14 @@ import org.mockito.quality.Strictness;
 import org.springframework.context.ApplicationEventPublisher;
 
 import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Optional;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.never;
@@ -106,6 +111,64 @@ class AlertServiceImplDiagnosisPersistenceTest {
                 .insertPendingIfAbsent(anyLong(), any(), any(), eq(3));
         verify(eventPublisher).publishEvent(any(AlertResolvedEvent.class));
         verify(eventPublisher, never()).publishEvent(any(AlertFiringEvent.class));
+    }
+
+    @Test
+    void ingest_normalizesSeverityToUppercaseAndAliasesWarningToWarn() {
+        AlertmanagerWebhookPayload.AlertItem criticalItem = item("firing", "fp-sev-1");
+        Map<String, String> criticalLabels = new LinkedHashMap<String, String>();
+        criticalLabels.put("alertname", "HighCPU");
+        criticalLabels.put("severity", "critical");
+        criticalItem.setLabels(criticalLabels);
+        when(alertRepository.findByFingerprintForUpdate("fp-sev-1")).thenReturn(Optional.empty());
+        when(alertRepository.save(any(Alert.class))).thenAnswer(invocation -> {
+            Alert saved = invocation.getArgument(0);
+            saved.setId(21L);
+            return saved;
+        });
+        when(diagnosisResultRepository.insertPendingIfAbsent(anyLong(), any(), any(), anyInt()))
+                .thenReturn(1);
+
+        service.handleAlertItem(criticalItem, "{}");
+
+        ArgumentCaptor<Alert> saved = ArgumentCaptor.forClass(Alert.class);
+        verify(alertRepository).save(saved.capture());
+        assertEquals("CRITICAL", saved.getValue().getSeverity());
+
+        AlertmanagerWebhookPayload.AlertItem warningItem = item("firing", "fp-sev-2");
+        Map<String, String> warningLabels = new LinkedHashMap<String, String>();
+        warningLabels.put("alertname", "HighCPU");
+        warningLabels.put("severity", "warning");
+        warningItem.setLabels(warningLabels);
+        when(alertRepository.findByFingerprintForUpdate("fp-sev-2")).thenReturn(Optional.empty());
+
+        service.handleAlertItem(warningItem, "{}");
+
+        verify(alertRepository, org.mockito.Mockito.times(2)).save(saved.capture());
+        assertEquals("WARN", saved.getValue().getSeverity());
+    }
+
+    @Test
+    void list_normalizesSeverityFilterToMatchStoredCanonicalValue() {
+        when(alertRepository.findVisibleByFilters(eq(7L), eq("CRITICAL"), isNull(), isNull(), any()))
+                .thenReturn(org.springframework.data.domain.Page.empty());
+
+        service.list(7L, "critical", null, null, null);
+
+        verify(alertRepository).findVisibleByFilters(eq(7L), eq("CRITICAL"), isNull(), isNull(), any());
+    }
+
+    @Test
+    void acknowledge_resolvedAlertThrowsConflictNotIllegalArgument() {
+        Alert resolved = new Alert();
+        resolved.setId(33L);
+        resolved.setStatus("RESOLVED");
+        when(alertRepository.findById(33L)).thenReturn(Optional.of(resolved));
+
+        org.junit.jupiter.api.Assertions.assertThrows(com.aiops.assistant.common.ConflictException.class,
+                () -> service.acknowledge(33L, 7L));
+
+        verify(alertRepository, never()).save(any(Alert.class));
     }
 
     private static AlertmanagerWebhookPayload.AlertItem item(String status, String fingerprint) {

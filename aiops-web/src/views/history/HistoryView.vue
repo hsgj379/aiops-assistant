@@ -235,9 +235,10 @@ function onTabChange(tab: string) {
 }
 
 function sevTag(s: string): '' | 'danger' | 'warning' | 'info' {
-  if (s === 'critical') return 'danger'
-  if (s === 'major' || s === 'warn') return 'warning'
-  if (s === 'minor') return 'info'
+  const t = (s || '').trim().toUpperCase()
+  if (t === 'CRITICAL') return 'danger'
+  if (t === 'MAJOR' || t === 'WARN' || t === 'WARNING') return 'warning'
+  if (t === 'MINOR') return 'info'
   return ''
 }
 function statusTag(s: string): '' | 'danger' | 'warning' | 'success' | 'info' {

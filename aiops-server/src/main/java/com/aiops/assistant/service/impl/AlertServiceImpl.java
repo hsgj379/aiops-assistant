@@ -1,5 +1,6 @@
 package com.aiops.assistant.service.impl;
 
+import com.aiops.assistant.common.ConflictException;
 import com.aiops.assistant.common.HashUtils;
 import com.aiops.assistant.common.NotFoundException;
 import com.aiops.assistant.config.DiagnosisProperties;
@@ -30,13 +31,15 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
  * 告警 webhook 接入与幂等处理实现。
  *
- * 事务内只做 Alert 本身的持久化；后续的 Diagnosis / Incident 通过 Spring Event 在
- * 事务提交后异步触发，保证 AlertService 与下游模块解耦。
+ * 同一事务内完成 Alert 幂等 upsert 与 AUTO 诊断 PENDING 记录的落库（插入不存在时），
+ * 之后通过 Spring Event 在事务提交后异步唤醒诊断 Worker 与 Incident 聚合，
+ * 保证 AlertService 与下游模块解耦，同时避免提交后事件丢失导致诊断不被创建。
  */
 @Service
 public class AlertServiceImpl implements AlertService {
@@ -178,7 +181,7 @@ public class AlertServiceImpl implements AlertService {
                 labels.get("alertname"),
                 annotations.get("summary"),
                 "Unnamed Alert"));
-        a.setSeverity(firstNonBlank(labels.get("severity"), SEV_WARN));
+        a.setSeverity(normalizeSeverity(labels.get("severity")));
         a.setService(firstNonBlank(
                 labels.get("service"),
                 labels.get("job"),
@@ -249,7 +252,7 @@ public class AlertServiceImpl implements AlertService {
             }
             alert.setFiredAt(now);
             // severity 升级
-            String incoming = firstNonBlank(nvlMap(item.getLabels()).get("severity"), alert.getSeverity());
+            String incoming = normalizeSeverity(firstNonBlank(nvlMap(item.getLabels()).get("severity"), alert.getSeverity()));
             if (isSeverityWorse(incoming, alert.getSeverity())) {
                 alert.setSeverity(incoming);
             }
@@ -293,8 +296,10 @@ public class AlertServiceImpl implements AlertService {
     public Page<AlertResponse> list(Long creatorId, String severity, String status,
                                     String service, Pageable pageable) {
         // 可见范围：creatorId IS NULL（系统告警） OR creatorId = 当前用户
+        // 过滤参数与入库 severity 使用同一套大写规范值，避免前端传 CRITICAL 查不到库里的 critical
+        String normalizedSeverity = StringUtils.hasText(severity) ? normalizeSeverity(severity) : null;
         Page<Alert> page = alertRepository.findVisibleByFilters(
-                creatorId, severity, status, service, nullSafePageable(pageable));
+                creatorId, normalizedSeverity, status, service, nullSafePageable(pageable));
         return page.map(AlertResponse::from);
     }
 
@@ -332,7 +337,7 @@ public class AlertServiceImpl implements AlertService {
                 .orElseThrow(() -> new NotFoundException("告警不存在或无权限访问"));
         checkAccess(alert, userId);
         if ("RESOLVED".equals(alert.getStatus())) {
-            throw new IllegalArgumentException("已恢复的告警不能 ACK");
+            throw new ConflictException("已恢复的告警不能 ACK");
         }
         alert.setStatus("ACKED");
         alert.setAcknowledgedBy(userId);
@@ -439,6 +444,24 @@ public class AlertServiceImpl implements AlertService {
 
     private static Map<String, String> nvlMap(Map<String, String> in) {
         return in == null ? new LinkedHashMap<String, String>() : in;
+    }
+
+    /**
+     * 统一 severity 规范值：去空白并转大写；Alertmanager 常见的 warning 归并为 WARN，空值默认 WARN。
+     * 入库、过滤条件和严重度升级比较都走这里，避免库里同时存在 critical / CRITICAL 两种写法。
+     */
+    private static String normalizeSeverity(String raw) {
+        if (raw == null) {
+            return SEV_WARN;
+        }
+        String normalized = raw.trim().toUpperCase(Locale.ROOT);
+        if (normalized.isEmpty()) {
+            return SEV_WARN;
+        }
+        if ("WARNING".equals(normalized)) {
+            return SEV_WARN;
+        }
+        return normalized;
     }
 
     private static String firstNonBlank(String... candidates) {

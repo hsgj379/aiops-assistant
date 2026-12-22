@@ -37,11 +37,11 @@
       <el-form :inline="true" :model="filterForm" @submit.prevent>
         <el-form-item label="级别">
           <el-select v-model="filterForm.severity" placeholder="全部" clearable style="width:140px">
-            <el-option label="CRITICAL" value="critical" />
-            <el-option label="MAJOR" value="major" />
-            <el-option label="MINOR" value="minor" />
-            <el-option label="WARN" value="warn" />
-            <el-option label="INFO" value="info" />
+            <el-option label="CRITICAL" value="CRITICAL" />
+            <el-option label="MAJOR" value="MAJOR" />
+            <el-option label="MINOR" value="MINOR" />
+            <el-option label="WARN" value="WARN" />
+            <el-option label="INFO" value="INFO" />
           </el-select>
         </el-form-item>
         <el-form-item label="状态">
@@ -158,7 +158,7 @@
         <el-alert
           v-if="detail.latestDiagnosis"
           :title="detail.latestDiagnosis.summary || '（无摘要）'"
-          :type="detail.severity === 'critical' ? 'error' : detail.severity === 'major' ? 'warning' : 'info'"
+          :type="detail.severity.toUpperCase() === 'CRITICAL' ? 'error' : detail.severity.toUpperCase() === 'MAJOR' ? 'warning' : 'info'"
           show-icon
           :closable="false"
           style="margin-bottom:12px"
@@ -386,14 +386,15 @@ function gotoIncident(id: number) {
 
 // ---------- 工具 ----------
 function severityTagType(s: string): '' | 'danger' | 'warning' | 'success' | 'info' {
-  switch (s) {
-    case 'critical':
+  switch ((s || '').trim().toUpperCase()) {
+    case 'CRITICAL':
       return 'danger'
-    case 'major':
+    case 'MAJOR':
       return 'warning'
-    case 'minor':
+    case 'MINOR':
       return 'info'
-    case 'warn':
+    case 'WARN':
+    case 'WARNING':
       return 'warning'
     default:
       return ''

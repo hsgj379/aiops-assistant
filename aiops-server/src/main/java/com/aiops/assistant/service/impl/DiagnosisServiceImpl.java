@@ -249,14 +249,15 @@ public class DiagnosisServiceImpl implements DiagnosisService {
                 response.getModel(),
                 response.isRagUsed(),
                 toJson(response.getSources()),
-                null,
-                null,
+                response.getPromptTokens(),
+                response.getCompletionTokens(),
                 elapsedMs,
                 LocalDateTime.now()));
 
         if (rows == 1) {
-            log.info("AI 诊断成功: id={}, model={}, ms={}, rag={}",
-                    id, response.getModel(), elapsedMs, response.isRagUsed());
+            log.info("AI 诊断成功: id={}, model={}, ms={}, promptTokens={}, completionTokens={}, rag={}",
+                    id, response.getModel(), elapsedMs, response.getPromptTokens(),
+                    response.getCompletionTokens(), response.isRagUsed());
         } else {
             log.warn("诊断结果被丢弃：claim_token 已失效或任务已被接管（不覆盖新结果）: id={}", id);
         }

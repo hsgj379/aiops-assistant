@@ -31,7 +31,7 @@ public class DiagnosisResult {
     @Column(name = "source", nullable = false, length = 16)
     private String source = "AUTO";
 
-    /** PENDING / RUNNING / SUCCESS / FAILED / TIMEOUT */
+    /** PENDING / RUNNING / SUCCESS / FAILED；RUNNING 超时由 errorCode=TIMEOUT（次数耗尽为 MAX_ATTEMPTS）标识，不是独立状态 */
     @Column(name = "status", nullable = false, length = 16)
     private String status = "PENDING";
 

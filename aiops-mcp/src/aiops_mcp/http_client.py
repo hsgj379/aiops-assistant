@@ -13,6 +13,21 @@ import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
+# 后端 AI read-timeout 默认 60s（AI_TIMEOUT）；客户端默认比它多留 10s 余量，
+# 否则 diagnose_alert 会在后端还在等模型时先抛「请求超时」，而后端其实已成功落库。
+DEFAULT_TIMEOUT_SECONDS = 70
+
+
+def _default_timeout() -> int:
+    raw = (os.getenv("AIOPS_API_TIMEOUT") or "").strip()
+    if not raw:
+        return DEFAULT_TIMEOUT_SECONDS
+    try:
+        value = int(raw)
+        return value if value > 0 else DEFAULT_TIMEOUT_SECONDS
+    except ValueError:
+        return DEFAULT_TIMEOUT_SECONDS
+
 
 class AIOpsError(Exception):
     """Spring Boot API 返回的业务错误 / 连接错误。"""
@@ -28,18 +43,19 @@ class AIOpsClient:
 
     - base_url: 默认从环境变量 AIOPS_API_URL 读
     - token:    默认从环境变量 AIOPS_API_TOKEN 读（Bearer Token）
-    - timeout:  单次请求超时秒数，默认 30
+    - timeout:  单次请求超时秒数；缺省从 AIOPS_API_TIMEOUT 读，未设置时 70s
+                （必须大于后端 AI 读超时 60s，避免后端仍在诊断时客户端先超时）
     """
 
     def __init__(
         self,
         base_url: Optional[str] = None,
         token: Optional[str] = None,
-        timeout: int = 30,
+        timeout: Optional[int] = None,
     ) -> None:
         self.base_url = (base_url or os.getenv("AIOPS_API_URL", "http://127.0.0.1:8080")).rstrip("/")
         self.token = token or os.getenv("AIOPS_API_TOKEN", "")
-        self.timeout = timeout
+        self.timeout = timeout if timeout is not None else _default_timeout()
 
         self.session = requests.Session()
         if self.token:

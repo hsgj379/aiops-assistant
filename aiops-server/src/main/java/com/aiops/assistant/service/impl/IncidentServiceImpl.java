@@ -1,5 +1,6 @@
 package com.aiops.assistant.service.impl;
 
+import com.aiops.assistant.common.ConflictException;
 import com.aiops.assistant.common.NotFoundException;
 import com.aiops.assistant.config.WebhookProperties;
 import com.aiops.assistant.dto.IncidentDetailResponse;
@@ -7,8 +8,6 @@ import com.aiops.assistant.dto.IncidentResponse;
 import com.aiops.assistant.entity.Alert;
 import com.aiops.assistant.entity.AlertIncident;
 import com.aiops.assistant.entity.Incident;
-import com.aiops.assistant.event.AlertFiringEvent;
-import com.aiops.assistant.event.AlertResolvedEvent;
 import com.aiops.assistant.repository.AlertIncidentRepository;
 import com.aiops.assistant.repository.AlertRepository;
 import com.aiops.assistant.repository.IncidentRepository;
@@ -17,11 +16,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.event.TransactionPhase;
-import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
@@ -141,7 +137,7 @@ public class IncidentServiceImpl implements IncidentService {
 
         if (remainingActive == 0) {
             incident.setStatus("RESOLVED");
-            incident.setResolvedBy(1L); // 系统自动关闭
+            incident.setResolvedBy(null); // 系统自动关闭：resolved_by 只记录操作人，NULL 表示系统
             incident.setResolvedAt(LocalDateTime.now());
             incidentRepository.save(incident);
             log.info("Incident {} 自动关闭（所有关联告警已恢复）", incident.getId());
@@ -185,7 +181,7 @@ public class IncidentServiceImpl implements IncidentService {
                 .orElseThrow(() -> new NotFoundException("事件不存在或无权限访问"));
         checkAccess(incident, userId);
         if ("RESOLVED".equals(incident.getStatus()) || "CLOSED".equals(incident.getStatus())) {
-            throw new IllegalArgumentException("已关闭的事件不能 ACK");
+            throw new ConflictException("已关闭的事件不能 ACK");
         }
         incident.setStatus("INVESTIGATING");
         incident.setAcknowledgedBy(userId);
@@ -209,28 +205,8 @@ public class IncidentServiceImpl implements IncidentService {
     }
 
     // =================================================================
-    // 事件监听
+    // 事件监听已拆到 IncidentEventListener（独立 Bean，保证代理与 @Transactional 生效）
     // =================================================================
-
-    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
-    @Async("incidentExecutor")
-    public void onAlertFiringEvent(AlertFiringEvent event) {
-        try {
-            onAlertFiring(event.getAlertId());
-        } catch (Exception ex) {
-            log.error("Incident 聚合失败: alertId={}, error={}", event.getAlertId(), ex.getMessage(), ex);
-        }
-    }
-
-    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
-    @Async("incidentExecutor")
-    public void onAlertResolvedEvent(AlertResolvedEvent event) {
-        try {
-            onAlertResolved(event.getAlertId());
-        } catch (Exception ex) {
-            log.error("Incident 自动关闭检查失败: alertId={}, error={}", event.getAlertId(), ex.getMessage(), ex);
-        }
-    }
 
     // =================================================================
     // 内部工具

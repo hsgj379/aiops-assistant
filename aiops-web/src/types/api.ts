@@ -148,7 +148,9 @@ export interface HealthInfo {
 
 // ============== Alerts / Incidents ==============
 
-export type AlertSeverity = 'critical' | 'major' | 'minor' | 'warn' | 'info'
+// 后端入库时统一转大写（AlertServiceImpl.normalizeSeverity），过滤参数也用大写；
+// Alertmanager 常见的 warning 会被归并为 WARN
+export type AlertSeverity = 'CRITICAL' | 'MAJOR' | 'MINOR' | 'WARN' | 'INFO'
 export type AlertStatus = 'FIRING' | 'ACKED' | 'RESOLVED' | 'CLOSED'
 export type IncidentStatus = 'OPEN' | 'INVESTIGATING' | 'RESOLVED' | 'CLOSED'
 
