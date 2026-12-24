@@ -117,6 +117,9 @@ services:
       AI_MAX_OUTPUT_TOKENS: ${AI_MAX_OUTPUT_TOKENS:-4000}
       # 为空时 webhook 端点拒绝所有请求（签名校验不通过），属预期行为
       WEBHOOK_SECRET: ${WEBHOOK_SECRET:-}
+      # 自动诊断检索主体（用户 ID）：默认空 = 只检索公共知识库；
+      # 填入用户 ID 后，归属该用户的告警自动诊断在其私有知识库范围内检索
+      AI_DIAGNOSIS_KNOWLEDGE_SUBJECT_ID: ${AI_DIAGNOSIS_KNOWLEDGE_SUBJECT_ID:-}
     ports:
       # 默认 8080；本机已被 IDE 里的后端占用时用 API_PORT 改
       - "127.0.0.1:${API_PORT:-8080}:8080"
