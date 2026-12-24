@@ -1,8 +1,19 @@
 """
 6 个 MCP Tool 的实现。
 
-所有 Tool 都用 FastMCP 的 @mcp.tool() 装饰器。错误统一捕获 AIOpsError 并格式化为 TextContent 返回，
-避免 Tool 抛异常导致 MCP Client 只看到泛化的 "tool error"。
+所有 Tool 都用 FastMCP 的 @mcp.tool() 装饰器。错误统一捕获 AIOpsError，
+包装成 FastMCP 的 ToolError 抛出 —— 由 MCP 框架序列化为 ``CallToolResult(isError=True)``，
+让 MCP Client（Claude / Cline 等）能在协议层机器识别失败，而不是只能解析文本前缀。
+
+错误响应结构（写在 TextContent 文本里，前缀 ``[AIOps Error]`` 便于日志检索）：
+::
+
+    [AIOps Error] {"category": "timeout", "status_code": null, "message": "..."}
+
+并发安全策略：
+- 不持有任何模块级可变状态；每次工具调用通过 ``_client()`` 取一个独立 AIOpsClient；
+- requests.Session 不是线程安全的，一个 Session 不允许被多个线程并发使用；
+  并发场景下每个调用各自拿独立 Client，用完随上下文管理器一起关闭。
 
 注意：为兼容 mcp 1.12.1 在 Python 3.12~3.14 上的 inspect 行为，
 所有类型注解都用 typing.Optional / typing.List 风格，避免 PEP 604 联合类型。
@@ -11,13 +22,37 @@ import json
 from typing import Any, List, Optional
 
 from mcp.server.fastmcp import FastMCP
+from mcp.server.fastmcp.exceptions import ToolError
 from mcp.types import TextContent
 
-from .http_client import AIOpsClient, AIOpsError
+from .http_client import AIOpsClient, AIOpsError, MAX_ERROR_CHARS
+
+# 结构化 payload 中 message 字段的上限；给 JSON 结构键 / 前缀留固定开销，
+# 保证最终 MCP 文本不超过 MAX_ERROR_CHARS。
+MESSAGE_CAP = MAX_ERROR_CHARS - 120
+
+# 入参长度上限，对齐后端 DTO 校验：
+# AiDiagnoseRequest.java（serviceName 128 / alertTitle 256 / alertLevel 32 /
+# alertDescription 2000 / logs 8000 / metrics 4000 / environment 64）
+# KnowledgeSearchRequest.java（query 2000）
+_LIMITS = {
+    "service_name": 128,
+    "alert_title": 256,
+    "alert_level": 32,
+    "alert_description": 2000,
+    "logs": 8000,
+    "metrics": 4000,
+    "environment": 64,
+    "query": 2000,
+}
+
+# 诊断接口最多限定 5 个知识库；检索接口最多 10 个。
+_KNOWLEDGE_IDS_MAX_DIAGNOSE = 5
+_KNOWLEDGE_IDS_MAX_SEARCH = 10
 
 
 def _client() -> AIOpsClient:
-    """每次调用时创建新 Client，避免长连接跨进程（MCP CLI 用 stdio 短生命周期）。"""
+    """每次调用创建独立 Client（独立 Session，不跨调用共享可变状态）。"""
     return AIOpsClient()
 
 
@@ -32,8 +67,61 @@ def _ok(text: str) -> List[TextContent]:
     return [TextContent(type="text", text=text)]
 
 
-def _err(ex: Exception) -> List[TextContent]:
-    return [TextContent(type="text", text="[AIOps Error] {}".format(ex))]
+def _err(ex: Exception) -> ToolError:
+    """把后端 / 本地异常包装成携带结构化错误信息的 ToolError。
+
+    ToolError 抛出后由 MCP 框架转成 CallToolResult(isError=True)；
+    错误文案在外层再做一次长度兜底，避免长报文进入上下文。
+    """
+    if isinstance(ex, AIOpsError):
+        category = ex.category
+        status_code = ex.status_code
+        message = str(ex)
+    else:
+        category = "internal"
+        status_code = None
+        message = f"未预期的异常: {type(ex).__name__}: {ex}"
+
+    payload = {
+        "category": category,
+        "status_code": status_code,
+        "message": message[:MESSAGE_CAP],
+    }
+    return ToolError("[AIOps Error] " + _safe_json_dumps(payload))
+
+
+# ----------------------------------------------------------------------
+# 入参前置校验（非法输入在 MCP 层即拒绝，不发 HTTP 请求）
+# ----------------------------------------------------------------------
+
+
+def _require_nonblank(name: str, value: Optional[str]) -> None:
+    if value is None or str(value).strip() == "":
+        raise AIOpsError(f"参数 {name} 不能为空", category="invalid_argument")
+
+
+def _check_length(name: str, value: Optional[str], limit: int) -> None:
+    if value is not None and len(str(value)) > limit:
+        raise AIOpsError(f"参数 {name} 长度超过上限 {limit}", category="invalid_argument")
+
+
+def _check_knowledge_ids(
+    knowledge_ids: Optional[List[int]], max_count: int
+) -> Optional[List[int]]:
+    if knowledge_ids is None:
+        return None
+    bad = (
+        not isinstance(knowledge_ids, list)
+        or any(
+            not isinstance(i, int) or isinstance(i, bool) or i <= 0
+            for i in knowledge_ids
+        )
+    )
+    if bad:
+        raise AIOpsError("knowledge_ids 必须是正整数列表", category="invalid_argument")
+    if len(knowledge_ids) > max_count:
+        raise AIOpsError(f"knowledge_ids 最多 {max_count} 个", category="invalid_argument")
+    return knowledge_ids
 
 
 def register_tools(mcp: FastMCP) -> None:
@@ -57,12 +145,18 @@ def register_tools(mcp: FastMCP) -> None:
             top_k:       返回的候选条数，默认 5，范围 1~10
         """
         try:
+            _require_nonblank("query", query)
+            _check_length("query", query, _LIMITS["query"])
+            knowledge_ids = _check_knowledge_ids(knowledge_ids, _KNOWLEDGE_IDS_MAX_SEARCH)
             top_k = max(1, min(top_k, 10))
-            result = _client().search_knowledge(query, knowledge_ids, top_k)
+
+            with _client() as client:
+                result = client.search_knowledge(query, knowledge_ids, top_k)
+
             text = _safe_json_dumps(result) if result else "(无结果)"
             return _ok(text)
         except Exception as ex:
-            return _err(ex)
+            raise _err(ex)
 
     # ------------------------------------------------------------------
     # 2. diagnose_alert —— 触发 AI 故障诊断
@@ -94,6 +188,17 @@ def register_tools(mcp: FastMCP) -> None:
             knowledge_ids:      限定检索的知识库 ID
         """
         try:
+            _require_nonblank("service_name", service_name)
+            _require_nonblank("alert_title", alert_title)
+            _check_length("service_name", service_name, _LIMITS["service_name"])
+            _check_length("alert_title", alert_title, _LIMITS["alert_title"])
+            _check_length("alert_level", alert_level, _LIMITS["alert_level"])
+            _check_length("alert_description", alert_description, _LIMITS["alert_description"])
+            _check_length("logs", logs, _LIMITS["logs"])
+            _check_length("metrics", metrics, _LIMITS["metrics"])
+            _check_length("environment", environment, _LIMITS["environment"])
+            knowledge_ids = _check_knowledge_ids(knowledge_ids, _KNOWLEDGE_IDS_MAX_DIAGNOSE)
+
             payload = {
                 "serviceName": service_name,
                 "alertTitle": alert_title,
@@ -105,12 +210,15 @@ def register_tools(mcp: FastMCP) -> None:
                 "useRag": use_rag,
                 "knowledgeIds": knowledge_ids or [],
             }
-            # 去掉 None 字段
+            # 去掉 None / 空字符串字段
             payload = {k: v for k, v in payload.items() if v is not None and v != ""}
-            result = _client().diagnose(payload)
+
+            with _client() as client:
+                result = client.diagnose(payload)
+
             return _ok(_safe_json_dumps(result))
         except Exception as ex:
-            return _err(ex)
+            raise _err(ex)
 
     # ------------------------------------------------------------------
     # 3. get_alert —— 告警详情
@@ -124,10 +232,11 @@ def register_tools(mcp: FastMCP) -> None:
             alert_id: 告警 ID
         """
         try:
-            result = _client().get_alert(alert_id)
+            with _client() as client:
+                result = client.get_alert(alert_id)
             return _ok(_safe_json_dumps(result))
         except Exception as ex:
-            return _err(ex)
+            raise _err(ex)
 
     # ------------------------------------------------------------------
     # 4. list_alerts —— 告警列表（分页）
@@ -151,11 +260,15 @@ def register_tools(mcp: FastMCP) -> None:
             size:     每页条数，默认 20
         """
         try:
+            page = max(0, page)
             size = max(1, min(size, 100))
-            result = _client().list_alerts(severity, status, service, page, size)
+
+            with _client() as client:
+                result = client.list_alerts(severity, status, service, page, size)
+
             return _ok(_safe_json_dumps(result))
         except Exception as ex:
-            return _err(ex)
+            raise _err(ex)
 
     # ------------------------------------------------------------------
     # 5. get_incident —— Incident 详情
@@ -169,10 +282,11 @@ def register_tools(mcp: FastMCP) -> None:
             incident_id: Incident ID
         """
         try:
-            result = _client().get_incident(incident_id)
+            with _client() as client:
+                result = client.get_incident(incident_id)
             return _ok(_safe_json_dumps(result))
         except Exception as ex:
-            return _err(ex)
+            raise _err(ex)
 
     # ------------------------------------------------------------------
     # 6. list_incidents —— Incident 列表（分页）
@@ -192,8 +306,12 @@ def register_tools(mcp: FastMCP) -> None:
             size:   每页条数，默认 20
         """
         try:
+            page = max(0, page)
             size = max(1, min(size, 100))
-            result = _client().list_incidents(status, page, size)
+
+            with _client() as client:
+                result = client.list_incidents(status, page, size)
+
             return _ok(_safe_json_dumps(result))
         except Exception as ex:
-            return _err(ex)
+            raise _err(ex)
