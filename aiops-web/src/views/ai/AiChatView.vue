@@ -34,7 +34,10 @@
                   <span class="snippet">{{ s.snippet }}</span>
                 </div>
               </div>
-              <div v-if="m.error" style="color:#b91c1c;margin-top:6px">{{ m.error }}</div>
+              <div v-if="m.error" style="color:#b91c1c;margin-top:6px">
+                <div>{{ m.error }}</div>
+                <el-button size="small" type="primary" plain style="margin-top:6px" @click="retrySend(m)">重试</el-button>
+              </div>
             </template>
           </div>
         </div>
@@ -44,10 +47,10 @@
       </div>
 
       <div class="composer section-card">
-        <el-input v-model="question" type="textarea" :rows="2" placeholder="输入问题，Ctrl+Enter 发送" maxlength="2000" @keydown.ctrl.enter="send" />
+        <el-input v-model="question" type="textarea" :rows="2" placeholder="输入问题，Ctrl+Enter 发送" maxlength="2000" @keydown.ctrl.enter="send()" />
         <div class="flex-between" style="margin-top:8px">
           <span class="muted">{{ question.length }} / 2000</span>
-          <el-button type="primary" :icon="Promotion" :loading="sending" @click="send">发送</el-button>
+          <el-button type="primary" :icon="Promotion" :loading="sending" @click="send()">发送</el-button>
         </div>
       </div>
     </div>
@@ -98,6 +101,8 @@ interface ChatMessage {
   ragMessage?: string | null
   sources?: KnowledgeSource[]
   error?: string
+  /** 失败时保留原始问题，供「重试」直接重发，无需用户重新输入 */
+  question?: string
 }
 
 const question = ref('')
@@ -122,8 +127,11 @@ async function loadKbOptions() {
   }
 }
 
-async function send() {
-  const q = question.value.trim()
+async function send(preset?: string | Event) {
+  // 只接受字符串（重试传入的历史问题）；DOM 事件等非字符串参数一律按"发送当前输入"处理，
+  // 否则事件对象上调用 .trim() 会抛 TypeError，表现为"点发送没反应"（2026-12-24 真实点击实测）
+  const presetText = typeof preset === 'string' ? preset : undefined
+  const q = (presetText ?? question.value).trim()
   if (!q) {
     ElMessage.warning('请输入问题')
     return
@@ -132,8 +140,11 @@ async function send() {
     ElMessage.warning('单次最多指定 5 个知识库')
     return
   }
-  messages.value.push({ role: 'user', content: q })
-  question.value = ''
+  // 主动发送才追加用户气泡；重试沿用上一条问题，不重复追加
+  if (!presetText) {
+    messages.value.push({ role: 'user', content: q })
+    question.value = ''
+  }
   sending.value = true
   await scrollBottom()
   try {
@@ -151,11 +162,15 @@ async function send() {
       sources: res.sources
     })
   } catch (e) {
-    messages.value.push({ role: 'ai', content: '', error: (e as Error).message || '请求失败' })
+    messages.value.push({ role: 'ai', content: '', error: (e as Error).message || '请求失败', question: q })
   } finally {
     sending.value = false
     await scrollBottom()
   }
+}
+
+function retrySend(m: ChatMessage) {
+  if (m.question) void send(m.question)
 }
 
 async function scrollBottom() {

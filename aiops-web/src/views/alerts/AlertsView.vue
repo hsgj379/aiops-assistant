@@ -65,6 +65,17 @@
 
     <!-- 告警表格 -->
     <el-card shadow="never" class="table-card">
+      <el-alert
+        v-if="listError"
+        type="error"
+        :closable="false"
+        :title="listError"
+        class="error-banner"
+      >
+        <template #default>
+          <el-button size="small" type="primary" @click="loadList">重试</el-button>
+        </template>
+      </el-alert>
       <el-table :data="page?.content ?? []" v-loading="listLoading" stripe highlight-current-row empty-text="暂无告警数据">
         <el-table-column label="级别" width="110">
           <template #default="{ row }">
@@ -230,6 +241,7 @@ const router = useRouter()
 // ---------- 通用 ----------
 const pageLoading = ref(false) // 首次加载 + stats
 const listLoading = ref(false) // 表格加载
+const listError = ref('')
 const stats = ref<AlertStats | null>(null)
 const page = ref<SpringPage<AlertResponse> | null>(null)
 
@@ -285,6 +297,7 @@ async function loadStats() {
 
 async function loadList() {
   listLoading.value = true
+  listError.value = ''
   try {
     page.value = await listAlerts({
       severity: filterForm.severity,
@@ -296,7 +309,9 @@ async function loadList() {
     // Spring Data number 是 0-based，同步回去
     pager.page = (page.value?.number ?? 0) + 1
   } catch (e) {
-    ElMessage.error((e as Error).message || '加载告警列表失败')
+    const err = e as Error
+    listError.value = err.message || '加载告警列表失败'
+    ElMessage.error(listError.value)
   } finally {
     listLoading.value = false
   }
@@ -512,6 +527,9 @@ onMounted(async () => {
 }
 .filter-card {
   margin-bottom: 16px;
+}
+.error-banner {
+  margin-bottom: 12px;
 }
 .table-card :deep(.el-card__body) {
   padding: 0 18px 12px;

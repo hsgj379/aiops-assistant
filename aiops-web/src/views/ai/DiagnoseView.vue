@@ -47,7 +47,11 @@
     <div class="diag-result">
       <!-- 错误态优先于初始空态：loadError 非空时即使 result 为 null、loading=false 也不显示空态提示 -->
       <div v-if="loadError" class="section-card">
-        <el-result icon="error" title="诊断失败" :sub-title="loadError" />
+        <el-result icon="error" title="诊断失败" :sub-title="loadError">
+          <template #extra>
+            <el-button type="primary" :loading="loading" @click="onDiagnose">重新诊断</el-button>
+          </template>
+        </el-result>
       </div>
       <div v-else-if="!result && !loading" class="section-card center-block">
         <el-empty description="填写左侧故障信息后点击「开始诊断」" :image-size="100" />

@@ -1,5 +1,17 @@
 <template>
   <div v-loading="loading">
+    <el-alert
+      v-if="loadError"
+      type="error"
+      :closable="false"
+      :title="loadError"
+      class="error-banner"
+    >
+      <template #default>
+        <el-button size="small" type="primary" @click="load">重试</el-button>
+      </template>
+    </el-alert>
+
     <div class="stat-row">
       <el-card class="stat-card" shadow="hover">
         <div class="stat-icon" style="background:#dbeafe;color:#1d4ed8"><el-icon :size="24"><User /></el-icon></div>
@@ -80,17 +92,21 @@ const router = useRouter()
 const auth = useAuthStore()
 
 const loading = ref(false)
+const loadError = ref('')
 const stats = ref<DashboardStats | null>(null)
 const chartRef = ref<HTMLElement>()
 let chartInstance: echarts.ECharts | null = null
 
 async function load() {
   loading.value = true
+  loadError.value = ''
   try {
     stats.value = await getDashboardStats()
     renderChart()
   } catch (e) {
-    ElMessage.error((e as Error).message || '加载统计数据失败')
+    const err = e as Error
+    loadError.value = err.message || '加载统计数据失败'
+    ElMessage.error(loadError.value)
   } finally {
     loading.value = false
   }
@@ -150,6 +166,9 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
+.error-banner {
+  margin-bottom: 16px;
+}
 .stat-row {
   display: grid;
   grid-template-columns: repeat(4, 1fr);

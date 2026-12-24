@@ -24,6 +24,7 @@ export function createKnowledgeBase(payload: {
   content: string
   source?: string
   sourceUrl?: string
+  isPublic?: boolean | null
 }): Promise<KnowledgeBaseDetail> {
   return request.post('/kb', payload)
 }
@@ -37,6 +38,7 @@ export function updateKnowledgeBase(
     content: string
     source?: string
     sourceUrl?: string
+    isPublic?: boolean | null
   }
 ): Promise<KnowledgeBaseDetail> {
   return request.put(`/kb/${id}`, payload)

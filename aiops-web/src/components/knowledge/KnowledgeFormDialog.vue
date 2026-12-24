@@ -90,6 +90,11 @@ async function onSubmit() {
   if (!formRef.value) return
   const valid = await formRef.value.validate().catch(() => false)
   if (!valid) return
+  // 显式兜底：标题/正文为空时不提交，避免表单校验在特殊运行环境下被绕过
+  if (!form.title.trim() || !form.content.trim()) {
+    ElMessage.warning('请填写标题与正文内容')
+    return
+  }
   loading.value = true
   try {
     const payload = {

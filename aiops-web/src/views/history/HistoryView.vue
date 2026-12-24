@@ -13,6 +13,11 @@
             </el-select>
             <el-button text @click="loadAlerts"><el-icon><Refresh /></el-icon>刷新</el-button>
           </div>
+          <el-alert v-if="alertError" type="error" :closable="false" :title="alertError" class="error-banner">
+            <template #default>
+              <el-button size="small" type="primary" @click="loadAlerts">重试</el-button>
+            </template>
+          </el-alert>
           <el-table :data="alertsPage?.content ?? []" v-loading="alertLoading" stripe empty-text="暂无告警历史" size="small">
             <el-table-column label="级别" width="90">
               <template #default="{ row }">
@@ -59,6 +64,11 @@
             </el-select>
             <el-button text @click="loadIncidents"><el-icon><Refresh /></el-icon>刷新</el-button>
           </div>
+          <el-alert v-if="incidentError" type="error" :closable="false" :title="incidentError" class="error-banner">
+            <template #default>
+              <el-button size="small" type="primary" @click="loadIncidents">重试</el-button>
+            </template>
+          </el-alert>
           <el-table :data="incidentsPage?.content ?? []" v-loading="incidentLoading" stripe empty-text="暂无事件历史" size="small">
             <el-table-column prop="id" label="ID" width="70" />
             <el-table-column prop="title" label="事件标题" min-width="220" show-overflow-tooltip />
@@ -99,6 +109,11 @@
             </el-select>
             <el-button text @click="loadDiagnoses"><el-icon><Refresh /></el-icon>刷新</el-button>
           </div>
+          <el-alert v-if="diagnosisError" type="error" :closable="false" :title="diagnosisError" class="error-banner">
+            <template #default>
+              <el-button size="small" type="primary" @click="loadDiagnoses">重试</el-button>
+            </template>
+          </el-alert>
           <el-table :data="diagnosesPage?.content ?? []" v-loading="diagnosisLoading" stripe empty-text="暂无诊断记录" size="small">
             <el-table-column prop="id" label="ID" width="70" />
             <el-table-column prop="alertId" label="告警ID" width="90">
@@ -164,24 +179,28 @@ const activeTab = ref<'alerts' | 'incidents' | 'diagnoses'>('alerts')
 
 // Alerts
 const alertLoading = ref(false)
+const alertError = ref('')
 const alertsPage = ref<SpringPage<AlertResponse> | null>(null)
 const alertStatus = ref<AlertStatus | ''>('')
 const alertPager = reactive({ page: 1, size: 10 })
 
 // Incidents
 const incidentLoading = ref(false)
+const incidentError = ref('')
 const incidentsPage = ref<SpringPage<IncidentResponse> | null>(null)
 const incidentStatus = ref<IncidentStatus | ''>('')
 const incidentPager = reactive({ page: 1, size: 10 })
 
 // Diagnoses
 const diagnosisLoading = ref(false)
+const diagnosisError = ref('')
 const diagnosesPage = ref<SpringPage<DiagnosisRecord> | null>(null)
 const diagnosisStatus = ref('')
 const diagnosisPager = reactive({ page: 1, size: 10 })
 
 async function loadAlerts() {
   alertLoading.value = true
+  alertError.value = ''
   try {
     alertsPage.value = await listAlerts({
       status: alertStatus.value,
@@ -190,7 +209,7 @@ async function loadAlerts() {
     })
     alertPager.page = (alertsPage.value?.number ?? 0) + 1
   } catch (e) {
-    console.warn('load alerts failed', e)
+    alertError.value = (e as Error).message || '加载告警历史失败'
   } finally {
     alertLoading.value = false
   }
@@ -198,6 +217,7 @@ async function loadAlerts() {
 
 async function loadIncidents() {
   incidentLoading.value = true
+  incidentError.value = ''
   try {
     incidentsPage.value = await listIncidents({
       status: incidentStatus.value,
@@ -206,7 +226,7 @@ async function loadIncidents() {
     })
     incidentPager.page = (incidentsPage.value?.number ?? 0) + 1
   } catch (e) {
-    console.warn('load incidents failed', e)
+    incidentError.value = (e as Error).message || '加载事件历史失败'
   } finally {
     incidentLoading.value = false
   }
@@ -214,6 +234,7 @@ async function loadIncidents() {
 
 async function loadDiagnoses() {
   diagnosisLoading.value = true
+  diagnosisError.value = ''
   try {
     diagnosesPage.value = await listDiagnoses({
       status: diagnosisStatus.value || undefined,
@@ -222,7 +243,7 @@ async function loadDiagnoses() {
     })
     diagnosisPager.page = (diagnosesPage.value?.number ?? 0) + 1
   } catch (e) {
-    console.warn('load diagnoses failed', e)
+    diagnosisError.value = (e as Error).message || '加载诊断历史失败'
   } finally {
     diagnosisLoading.value = false
   }
@@ -276,6 +297,9 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 12px;
+  margin-bottom: 12px;
+}
+.error-banner {
   margin-bottom: 12px;
 }
 .pagination-bar {

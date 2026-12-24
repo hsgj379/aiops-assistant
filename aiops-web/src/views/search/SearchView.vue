@@ -21,6 +21,18 @@
       </el-form>
     </div>
 
+    <el-alert
+      v-if="loadError"
+      type="error"
+      :closable="false"
+      :title="loadError"
+      class="error-banner"
+    >
+      <template #default>
+        <el-button size="small" type="primary" @click="onSearch">重试</el-button>
+      </template>
+    </el-alert>
+
     <div class="section-card">
       <div class="section-title">检索结果（{{ result?.total ?? 0 }} 条）</div>
 
@@ -70,6 +82,7 @@ import MarkdownPreview from '@/components/common/MarkdownPreview.vue'
 const form = reactive({ query: '', knowledgeIds: [] as number[], topK: 5 })
 const loading = ref(false)
 const searched = ref(false)
+const loadError = ref('')
 const result = ref<KnowledgeSearchResult | null>(null)
 
 const kbLoading = ref(false)
@@ -102,6 +115,7 @@ async function onSearch() {
   }
   loading.value = true
   searched.value = true
+  loadError.value = ''
   try {
     result.value = await searchKnowledge({
       query: form.query.trim(),
@@ -109,7 +123,9 @@ async function onSearch() {
       topK: form.topK
     })
   } catch (e) {
-    ElMessage.error((e as Error).message || '检索失败')
+    const err = e as Error
+    loadError.value = err.message || '检索失败'
+    ElMessage.error(loadError.value)
     result.value = null
   } finally {
     loading.value = false
@@ -149,6 +165,9 @@ onMounted(loadKbOptions)
 </script>
 
 <style scoped>
+.error-banner {
+  margin-bottom: 16px;
+}
 .source-item {
   border: 1px solid #e5e7eb;
   border-radius: 8px;

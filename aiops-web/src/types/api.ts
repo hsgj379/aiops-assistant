@@ -40,7 +40,7 @@ export interface KnowledgeBase {
   source?: string | null
   sourceUrl?: string | null
   creatorId?: number
-  isPublic?: number
+  isPublic?: boolean | null
   viewCount?: number
   createdAt?: string
   updatedAt?: string
@@ -118,6 +118,8 @@ export interface AiDiagnoseResult {
   confidence?: number | null
   evidence: string[]
   confidenceNote?: string | null
+  promptTokens?: number | null
+  completionTokens?: number | null
   model: string
   elapsedMs: number
   ragUsed: boolean
@@ -222,16 +224,14 @@ export interface DiagnosisRecord {
   createdAt: string | null
 }
 
+// 与后端 AlertStatsResponse 对齐：级别/状态计数均为 Map，key 为大写枚举（CRITICAL/MAJOR/...）
 export interface AlertStats {
   total: number
   firingCount: number
   ackedCount: number
   resolvedCount: number
-  criticalCount: number
-  majorCount: number
-  minorCount: number
-  warnCount: number
-  infoCount?: number
+  severityCounts: Record<string, number>
+  statusCounts: Record<string, number>
 }
 
 export interface IncidentResponse {

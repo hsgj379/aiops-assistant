@@ -3,7 +3,8 @@
     <div v-if="loadError" class="section-card">
       <el-result icon="warning" :title="loadError" sub-title="该知识库不存在或无权访问">
         <template #extra>
-          <el-button type="primary" @click="$router.push('/knowledge')">返回知识库列表</el-button>
+          <el-button type="primary" :loading="refreshing" @click="refreshAll">重试</el-button>
+          <el-button @click="$router.push('/knowledge')">返回知识库列表</el-button>
         </template>
       </el-result>
     </div>

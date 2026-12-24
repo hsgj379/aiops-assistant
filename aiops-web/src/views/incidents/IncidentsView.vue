@@ -21,6 +21,17 @@
 
     <!-- 事件表格 -->
     <el-card shadow="never" class="table-card">
+      <el-alert
+        v-if="listError"
+        type="error"
+        :closable="false"
+        :title="listError"
+        class="error-banner"
+      >
+        <template #default>
+          <el-button size="small" type="primary" @click="loadList">重试</el-button>
+        </template>
+      </el-alert>
       <el-table :data="page?.content ?? []" v-loading="listLoading" stripe highlight-current-row empty-text="暂无事件数据">
         <el-table-column prop="id" label="ID" width="80" />
         <el-table-column prop="title" label="事件标题" min-width="240" show-overflow-tooltip />
@@ -161,13 +172,16 @@ import { onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { listIncidents, getIncident, ackIncident, resolveIncident } from '@/api/incidents'
-import type { IncidentResponse, IncidentStatus, SpringPage } from '@/types/api'
+import { getAlert } from '@/api/alerts'
+import type { AlertDetailResponse } from '@/api/alerts'
+import type { AlertResponse, IncidentResponse, IncidentStatus, SpringPage } from '@/types/api'
 
 const route = useRoute()
 const router = useRouter()
 
 const pageLoading = ref(false)
 const listLoading = ref(false)
+const listError = ref('')
 const detailLoading = ref(false)
 const detailLoadingMore = ref(false)
 
@@ -197,6 +211,7 @@ function handlePageChange() {
 
 async function loadList() {
   listLoading.value = true
+  listError.value = ''
   try {
     page.value = await listIncidents({
       status: filterForm.status,
@@ -205,20 +220,42 @@ async function loadList() {
     })
     pager.page = (page.value?.number ?? 0) + 1
   } catch (e) {
-    ElMessage.error((e as Error).message || '加载事件列表失败')
+    const err = e as Error
+    listError.value = err.message || '加载事件列表失败'
+    ElMessage.error(listError.value)
   } finally {
     listLoading.value = false
   }
+}
+
+/**
+ * 后端详情只返回 alertIds（IncidentDetailResponse），不直接返回 alerts 数组；
+ * 前端按 alertIds 逐个拉取告警详情组装成关联告警列表，任一失败不阻断其余展示。
+ */
+async function loadDetailWithAlerts(id: number): Promise<IncidentResponse> {
+  const d = await getIncident(id)
+  let alerts: AlertResponse[] = []
+  if (d.alertIds && d.alertIds.length > 0) {
+    const results = await Promise.allSettled(d.alertIds.map((aid) => getAlert(aid)))
+    alerts = results
+      .filter((r): r is PromiseFulfilledResult<AlertDetailResponse> => r.status === 'fulfilled')
+      .map((r) => r.value.alert)
+  }
+  return { ...d, alerts }
 }
 
 function openDetail(row: IncidentResponse) {
   detail.value = row
   detailVisible.value = true
   detailLoading.value = true
-  getIncident(row.id)
+  detailLoadingMore.value = true
+  loadDetailWithAlerts(row.id)
     .then((d) => (detail.value = d))
     .catch((e) => ElMessage.error((e as Error).message || '加载事件详情失败'))
-    .finally(() => (detailLoading.value = false))
+    .finally(() => {
+      detailLoading.value = false
+      detailLoadingMore.value = false
+    })
 }
 
 async function handleAck(row: IncidentResponse) {
@@ -278,12 +315,14 @@ watch(
     if (id && typeof id === 'string') {
       const n = Number(id)
       if (!Number.isNaN(n)) {
-        getIncident(n)
+        detailLoadingMore.value = true
+        loadDetailWithAlerts(n)
           .then((d) => {
             detail.value = d
             detailVisible.value = true
           })
           .catch(() => {})
+          .finally(() => (detailLoadingMore.value = false))
         router.replace({ path: '/incidents' })
       }
     }
@@ -338,6 +377,9 @@ onMounted(async () => {
 <style scoped>
 .filter-card {
   margin-bottom: 16px;
+}
+.error-banner {
+  margin-bottom: 12px;
 }
 .table-card :deep(.el-card__body) {
   padding: 0 18px 12px;

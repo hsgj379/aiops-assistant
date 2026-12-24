@@ -1,5 +1,17 @@
 <template>
   <div v-loading="loading">
+    <el-alert
+      v-if="loadError"
+      type="error"
+      :closable="false"
+      :title="loadError"
+      class="error-banner"
+    >
+      <template #default>
+        <el-button size="small" type="primary" @click="refresh">重试</el-button>
+      </template>
+    </el-alert>
+
     <div class="section-card">
       <div class="section-title">个人信息</div>
       <el-descriptions :column="2" border>
@@ -34,17 +46,20 @@ import type { UserInfo } from '@/types/api'
 const router = useRouter()
 const auth = useAuthStore()
 const loading = ref(false)
+const loadError = ref('')
 const user = ref<UserInfo | null>(auth.user)
 
 async function refresh() {
   loading.value = true
+  loadError.value = ''
   try {
     user.value = await getMe()
   } catch (e) {
+    const err = e as Error & { status?: number }
     // 401 会被 request 拦截器统一处理（清 localStorage + 跳转登录），此处静默即可
-    const err = e as { response?: { status?: number } }
-    if (err.response?.status !== 401) {
-      ElMessage.error((e as Error).message || '加载个人信息失败')
+    if (err.status !== 401) {
+      loadError.value = err.message || '加载个人信息失败'
+      ElMessage.error(loadError.value)
     }
   } finally {
     loading.value = false
@@ -71,3 +86,9 @@ function formatTime(t?: string | null): string {
 
 onMounted(refresh)
 </script>
+
+<style scoped>
+.error-banner {
+  margin-bottom: 16px;
+}
+</style>

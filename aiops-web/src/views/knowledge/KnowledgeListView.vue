@@ -7,6 +7,18 @@
       <el-button type="primary" :icon="Plus" @click="openCreate">新建知识库</el-button>
     </div>
 
+    <el-alert
+      v-if="loadError"
+      type="error"
+      :closable="false"
+      :title="loadError"
+      class="error-banner"
+    >
+      <template #default>
+        <el-button size="small" type="primary" @click="load">重试</el-button>
+      </template>
+    </el-alert>
+
     <el-card shadow="never">
       <el-table v-loading="loading" :data="filtered" @row-click="goDetail" highlight-current-row>
         <el-table-column prop="title" label="标题" min-width="200" show-overflow-tooltip />
@@ -69,6 +81,7 @@ import KnowledgeFormDialog from '@/components/knowledge/KnowledgeFormDialog.vue'
 const router = useRouter()
 // 首屏即处于加载态，避免数据返回前渲染「共 0 条」空态闪现
 const loading = ref(true)
+const loadError = ref('')
 const list = ref<KnowledgeBase[]>([])
 const total = ref(0)
 const page = ref(1)
@@ -86,14 +99,15 @@ const filtered = computed(() => {
 
 async function load() {
   loading.value = true
+  loadError.value = ''
   try {
     const res = await listKnowledgeBases(page.value, size.value)
     list.value = res.items
     total.value = res.total
   } catch (e) {
-    ElMessage.error((e as Error).message || '加载知识库列表失败')
-    list.value = []
-    total.value = 0
+    const err = e as Error
+    loadError.value = err.message || '加载知识库列表失败'
+    ElMessage.error(loadError.value)
   } finally {
     loading.value = false
   }
@@ -163,6 +177,9 @@ onMounted(load)
   display: flex;
   justify-content: space-between;
   align-items: center;
+  margin-bottom: 14px;
+}
+.error-banner {
   margin-bottom: 14px;
 }
 .pagination {
