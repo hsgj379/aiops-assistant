@@ -6,6 +6,7 @@ import com.aiops.assistant.entity.DiagnosisResult;
 import com.aiops.assistant.repository.AlertRepository;
 import com.aiops.assistant.repository.DiagnosisResultRepository;
 import com.aiops.assistant.service.AiService;
+import com.aiops.assistant.service.AlertService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -57,6 +58,8 @@ class DiagnosisHistoryVisibilityTest {
     private AiService aiService;
     @Mock
     private Executor executor;
+    @Mock
+    private AlertService alertService;
 
     private DiagnosisServiceImpl service;
 
@@ -69,7 +72,7 @@ class DiagnosisHistoryVisibilityTest {
             return callback.doInTransaction(mock(TransactionStatus.class));
         });
         service = new DiagnosisServiceImpl(repository, alertRepository, aiService,
-                new ObjectMapper(), new DiagnosisProperties(), txTemplate, executor);
+                new ObjectMapper(), new DiagnosisProperties(), txTemplate, executor, alertService);
     }
 
     @Test

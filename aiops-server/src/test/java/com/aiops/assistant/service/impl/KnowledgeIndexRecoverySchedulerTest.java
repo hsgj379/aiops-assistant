@@ -17,13 +17,17 @@ import org.springframework.transaction.support.TransactionTemplate;
 import java.util.Collections;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.inOrder;
-import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+/**
+ * 索引恢复调度：到期任务直接重排；超时 RUNNING 任务必须走条件更新，
+ * 条件更新影响 0 行（说明状态已被并发改成终态）时不得再派发，避免"复活终态"。
+ */
 @ExtendWith(MockitoExtension.class)
 class KnowledgeIndexRecoverySchedulerTest {
 
@@ -55,16 +59,34 @@ class KnowledgeIndexRecoverySchedulerTest {
                 any(String.class), any())).thenReturn(Collections.singletonList(due));
         when(taskRepository.findTop20ByStatusAndUpdatedAtBeforeOrderByIdAsc(
                 any(String.class), any())).thenReturn(Collections.singletonList(stale));
+        // 条件更新成功（任务仍是超时 RUNNING），本人才有权重排
+        when(taskRepository.requeueStaleRunning(eq(2L), any(), any())).thenReturn(1);
 
         scheduler.recover();
 
-        assertEquals("PENDING", stale.getStatus());
-        assertNotNull(stale.getNextRetryAt());
-        verify(taskRepository).save(stale);
+        verify(taskRepository).requeueStaleRunning(eq(2L), any(), any());
+        verify(taskRepository, never()).save(any(KnowledgeIndexTask.class));
         InOrder order = inOrder(transactionManager, worker);
         order.verify(transactionManager).commit(transactionStatus);
         order.verify(worker).processAsync(1L);
         order.verify(worker).processAsync(2L);
+    }
+
+    @Test
+    void staleTaskWhoseStateChangedConcurrentlyIsNotRequeuedNorSubmitted() {
+        KnowledgeIndexTask stale = task(2L, "RUNNING");
+        when(taskRepository.findTop20ByStatusAndNextRetryAtLessThanEqualOrderByIdAsc(
+                any(String.class), any())).thenReturn(Collections.<KnowledgeIndexTask>emptyList());
+        when(taskRepository.findTop20ByStatusAndUpdatedAtBeforeOrderByIdAsc(
+                any(String.class), any())).thenReturn(Collections.singletonList(stale));
+        // Worker 已把任务写成 SUCCESS/FAILED：条件更新影响 0 行
+        when(taskRepository.requeueStaleRunning(eq(2L), any(), any())).thenReturn(0);
+
+        scheduler.recover();
+
+        assertEquals("RUNNING", stale.getStatus());
+        verify(taskRepository, never()).save(any(KnowledgeIndexTask.class));
+        verify(worker, never()).processAsync(2L);
     }
 
     private KnowledgeIndexTask task(Long id, String status) {

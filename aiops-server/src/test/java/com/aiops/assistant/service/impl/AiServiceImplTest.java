@@ -18,21 +18,28 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.test.web.client.ResponseActions;
 import org.springframework.test.web.client.ResponseCreator;
 import org.springframework.web.client.RestTemplate;
 
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
 import java.util.Collections;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -42,6 +49,7 @@ import static org.springframework.test.web.client.match.MockRestRequestMatchers.
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.jsonPath;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 class AiServiceImplTest {
@@ -200,6 +208,68 @@ class AiServiceImplTest {
         assertTrue(exception.getMessage().contains("截断"), "应提示输出被截断，实际: " + exception.getMessage());
     }
 
+    @Test
+    void rateLimitPreserves429AndRetryAfterSeconds() {
+        server.expect(requestTo(CHAT_COMPLETIONS_URL))
+                .andExpect(method(HttpMethod.POST))
+                .andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS)
+                        .headers(retryAfterHeaders("8"))
+                        .body("rate-limited-body"));
+
+        AiException exception = assertThrows(AiException.class, () -> service.chat(chatRequest(), USER_ID));
+
+        assertEquals(429, exception.getStatus());
+        assertEquals(AiException.CODE_RATE_LIMITED, exception.getCode());
+        assertEquals(Long.valueOf(8_000L), exception.getRetryAfterMs());
+        assertFalse(exception.getMessage().contains("rate-limited-body"));
+    }
+
+    @Test
+    void rateLimitParsesHttpDateRetryAfter() {
+        String futureDate = DateTimeFormatter.RFC_1123_DATE_TIME.format(
+                Instant.now().plusSeconds(10).atZone(ZoneOffset.UTC));
+        server.expect(requestTo(CHAT_COMPLETIONS_URL))
+                .andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS)
+                        .headers(retryAfterHeaders(futureDate)));
+
+        AiException exception = assertThrows(AiException.class, () -> service.chat(chatRequest(), USER_ID));
+
+        assertEquals(429, exception.getStatus());
+        assertEquals(AiException.CODE_RATE_LIMITED, exception.getCode());
+        assertNotNull(exception.getRetryAfterMs());
+        assertTrue(exception.getRetryAfterMs() >= 9_000L, "Retry-After 解析偏小: " + exception.getRetryAfterMs());
+        assertTrue(exception.getRetryAfterMs() <= 11_000L, "Retry-After 解析偏大: " + exception.getRetryAfterMs());
+    }
+
+    @Test
+    void diagnoseWithEmptyRagResultDegradesWithoutFabricatingSources() {
+        AiDiagnoseRequest request = diagnoseRequest();
+        request.setUseRag(true);
+        when(knowledgeSearchService.retrieve(anyString(), any(), any(), any()))
+                .thenReturn(new RagResult());
+        expectQwenRequest()
+                .andRespond(qwenResponse("{\"summary\":\"ok\",\"severity\":\"HIGH\",\"confidence\":0.5}"));
+
+        AiDiagnoseResponse response = service.diagnose(request, USER_ID);
+
+        assertFalse(response.isRagUsed());
+        assertTrue(response.getSources().isEmpty());
+        verify(knowledgeSearchService).retrieve(anyString(), any(), any(), any());
+    }
+
+    private HttpHeaders retryAfterHeaders(String value) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.set("Retry-After", value);
+        return headers;
+    }
+
+    private AiChatRequest chatRequest() {
+        AiChatRequest request = new AiChatRequest();
+        request.setQuestion("如何重启？");
+        request.setUseRag(false);
+        return request;
+    }
+
     private void assertInvalidDiagnosis(String modelContent) {
         expectQwenRequest().andRespond(qwenResponse(modelContent));
 
@@ -230,14 +300,19 @@ class AiServiceImplTest {
         assertEquals("ok", response.getSummary());
     }
 
-    /** 普通问答不强制关思考：只有需要严格 JSON 的诊断才关。 */
+    /**
+     * 回归：问答同样关掉思考链。
+     *
+     * <p>2026-12-24 实测：带 RAG 上下文的问答 reasoning_tokens≈900，输出触顶 max_tokens=4000 →
+     * finish_reason=length → 接口 502「输出被截断」，且单次耗时 50s+ 逼近 readTimeout。
+     */
     @Test
-    void chatDoesNotSendEnableThinkingFlag() {
+    void chatAlsoDisablesThinkingChain() {
         AiChatRequest request = new AiChatRequest();
         request.setQuestion("如何重启？");
         request.setUseRag(false);
         expectQwenRequest()
-                .andExpect(jsonPath("$.enable_thinking").doesNotExist())
+                .andExpect(jsonPath("$.enable_thinking").value(false))
                 .andRespond(qwenResponse("先检查依赖，再滚动重启。"));
 
         assertEquals("先检查依赖，再滚动重启。", service.chat(request, USER_ID).getAnswer());

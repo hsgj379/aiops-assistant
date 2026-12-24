@@ -8,6 +8,7 @@ import com.aiops.assistant.entity.DiagnosisResult;
 import com.aiops.assistant.repository.AlertRepository;
 import com.aiops.assistant.repository.DiagnosisResultRepository;
 import com.aiops.assistant.service.AiService;
+import com.aiops.assistant.service.AlertService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -27,6 +28,7 @@ import java.util.concurrent.Executor;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
@@ -56,8 +58,11 @@ class DiagnosisServiceImplTest {
     private AiService aiService;
     @Mock
     private Executor executor;
+    @Mock
+    private AlertService alertService;
 
     private TransactionTemplate txTemplate;
+    private DiagnosisProperties props;
     private DiagnosisServiceImpl service;
 
     @BeforeEach
@@ -68,9 +73,9 @@ class DiagnosisServiceImplTest {
             TransactionCallback callback = invocation.getArgument(0);
             return callback.doInTransaction(mock(TransactionStatus.class));
         });
-        DiagnosisProperties props = new DiagnosisProperties();
+        props = new DiagnosisProperties();
         service = new DiagnosisServiceImpl(repository, alertRepository, aiService,
-                new ObjectMapper(), props, txTemplate, executor);
+                new ObjectMapper(), props, txTemplate, executor, alertService);
     }
 
     @Test
@@ -330,6 +335,99 @@ class DiagnosisServiceImplTest {
                 () -> service.manualDiagnose(9L, 7L));
 
         verify(repository, never()).findFirstByAlertIdAndStatusInOrderByCreatedAtDesc(any(), anyList());
+    }
+
+    @Test
+    void manualDiagnose_passesTriggeringUserAsRagSubject() {
+        DiagnosisResult dr = snapshot(1L, 9L, 1);
+        dr.setSource("MANUAL");
+        dr.setCreatorId(7L);
+        when(repository.claimPending(eq(1L), anyString(), any())).thenReturn(1);
+        when(repository.findById(1L)).thenReturn(Optional.of(dr));
+        when(alertRepository.findById(9L)).thenReturn(Optional.of(new Alert()));
+        when(aiService.diagnose(any(), any())).thenReturn(response("qwen-plus"));
+        when(repository.completeSuccess(anyLong(), anyString(), any(), any(), any(), any(), any(),
+                any(), any(), any(), any(), any(), any(), any())).thenReturn(1);
+
+        service.executeDiagnosis(1L);
+
+        ArgumentCaptor<Long> subject = ArgumentCaptor.forClass(Long.class);
+        verify(aiService).diagnose(any(), subject.capture());
+        assertEquals(Long.valueOf(7L), subject.getValue());
+    }
+
+    @Test
+    void autoDiagnose_usesAlertCreatorIdAsRagSubject() {
+        Alert alert = new Alert();
+        alert.setCreatorId(7L);
+        when(repository.claimPending(eq(1L), anyString(), any())).thenReturn(1);
+        when(repository.findById(1L)).thenReturn(Optional.of(snapshot(1L, 9L, 1)));
+        when(alertRepository.findById(9L)).thenReturn(Optional.of(alert));
+        when(aiService.diagnose(any(), any())).thenReturn(response("qwen-plus"));
+        when(repository.completeSuccess(anyLong(), anyString(), any(), any(), any(), any(), any(),
+                any(), any(), any(), any(), any(), any(), any())).thenReturn(1);
+
+        service.executeDiagnosis(1L);
+
+        ArgumentCaptor<Long> subject = ArgumentCaptor.forClass(Long.class);
+        verify(aiService).diagnose(any(), subject.capture());
+        assertEquals(Long.valueOf(7L), subject.getValue());
+    }
+
+    @Test
+    void autoDiagnoseWithoutAlertOwner_fallsBackToConfiguredSubject() {
+        props.setKnowledgeSubjectUserId("8");
+        when(repository.claimPending(eq(1L), anyString(), any())).thenReturn(1);
+        when(repository.findById(1L)).thenReturn(Optional.of(snapshot(1L, 9L, 1)));
+        when(alertRepository.findById(9L)).thenReturn(Optional.of(new Alert()));
+        when(aiService.diagnose(any(), any())).thenReturn(response("qwen-plus"));
+        when(repository.completeSuccess(anyLong(), anyString(), any(), any(), any(), any(), any(),
+                any(), any(), any(), any(), any(), any(), any())).thenReturn(1);
+
+        service.executeDiagnosis(1L);
+
+        ArgumentCaptor<Long> subject = ArgumentCaptor.forClass(Long.class);
+        verify(aiService).diagnose(any(), subject.capture());
+        assertEquals(Long.valueOf(8L), subject.getValue());
+    }
+
+    @Test
+    void autoDiagnoseWithoutOwner_fallsBackToPublicOnlySubjectNull() {
+        props.setKnowledgeSubjectUserId(null); // String 承载：null/空白 = 只检索公共库
+        when(repository.claimPending(eq(1L), anyString(), any())).thenReturn(1);
+        when(repository.findById(1L)).thenReturn(Optional.of(snapshot(1L, 9L, 1)));
+        when(alertRepository.findById(9L)).thenReturn(Optional.of(new Alert()));
+        when(aiService.diagnose(any(), any())).thenReturn(response("qwen-plus"));
+        when(repository.completeSuccess(anyLong(), anyString(), any(), any(), any(), any(), any(),
+                any(), any(), any(), any(), any(), any(), any())).thenReturn(1);
+
+        service.executeDiagnosis(1L);
+
+        ArgumentCaptor<Long> subject = ArgumentCaptor.forClass(Long.class);
+        verify(aiService).diagnose(any(), subject.capture());
+        assertNull(subject.getValue());
+    }
+
+    @Test
+    void rateLimitedFailure_respectsRetryAfterAsBackoffFloor() {
+        when(repository.claimPending(eq(1L), anyString(), any())).thenReturn(1);
+        when(repository.findById(1L)).thenReturn(Optional.of(snapshot(1L, 9L, 1)));
+        when(alertRepository.findById(9L)).thenReturn(Optional.of(new Alert()));
+        when(aiService.diagnose(any(), any())).thenThrow(
+                new AiException(429, "AI 服务请求过于频繁，请稍后重试",
+                        AiException.CODE_RATE_LIMITED, 15_000L));
+        when(repository.completeFailureRetry(anyLong(), anyString(), any(), anyString(), anyString(), any()))
+                .thenReturn(1);
+
+        LocalDateTime before = LocalDateTime.now();
+        service.executeDiagnosis(1L);
+
+        ArgumentCaptor<LocalDateTime> next = ArgumentCaptor.forClass(LocalDateTime.class);
+        verify(repository).completeFailureRetry(eq(1L), anyString(), next.capture(),
+                anyString(), anyString(), any());
+        // 退避不得早于 Retry-After 建议的 15 秒（留 1 秒时钟偏差余量）
+        assertTrue(next.getValue().isAfter(before.plusSeconds(14)));
+        verify(repository, never()).completeFailureFinal(anyLong(), anyString(), any(), any(), any());
     }
 
     private static DiagnosisResult snapshot(Long id, Long alertId, int attempts) {

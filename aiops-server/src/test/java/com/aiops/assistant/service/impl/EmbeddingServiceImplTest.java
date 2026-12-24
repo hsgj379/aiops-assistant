@@ -198,13 +198,18 @@ class EmbeddingServiceImplTest {
     }
 
     @Test
-    void mapsRateLimitTo503WithoutLeakingResponseBody() {
+    void preserves429AndRetryAfterWithoutLeakingResponseBody() {
+        HttpHeaders retryHeaders = new HttpHeaders();
+        retryHeaders.set("Retry-After", "10");
         server.expect(requestTo(EMBEDDINGS_URL))
-                .andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS).body("sensitive-upstream-body"));
+                .andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS).headers(retryHeaders)
+                        .body("sensitive-upstream-body"));
 
         AiException exception = assertThrows(AiException.class, () -> service.embed("hello"));
 
-        assertEquals(503, exception.getStatus());
+        assertEquals(429, exception.getStatus());
+        assertEquals(AiException.CODE_RATE_LIMITED, exception.getCode());
+        assertEquals(Long.valueOf(10_000L), exception.getRetryAfterMs());
         assertFalse(exception.getMessage().contains("sensitive-upstream-body"));
     }
 

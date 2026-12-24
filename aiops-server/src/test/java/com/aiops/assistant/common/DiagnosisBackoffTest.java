@@ -42,4 +42,30 @@ class DiagnosisBackoffTest {
         assertTrue(DiagnosisBackoff.compute(0L, 1) > 0);
         assertTrue(DiagnosisBackoff.compute(-100L, 1) > 0);
     }
+
+    @Test
+    void jitterFallsWithinExponentialInterval() {
+        long exponential = DiagnosisBackoff.compute(30000L, 2);
+        for (int i = 0; i < 200; i++) {
+            long wait = DiagnosisBackoff.computeWithJitter(30000L, 2, null);
+            assertTrue(wait >= 0, "退避不得为负: " + wait);
+            assertTrue(wait <= exponential, "退避不得超过指数基数: " + wait);
+        }
+    }
+
+    @Test
+    void jitterHonorsRetryAfterFloor() {
+        for (int i = 0; i < 200; i++) {
+            long wait = DiagnosisBackoff.computeWithJitter(30000L, 1, 15_000L);
+            assertTrue(wait >= 15_000L, "退避不得早于 Retry-After: " + wait);
+            assertTrue(wait <= DiagnosisBackoff.MAX_BACKOFF_MS);
+        }
+    }
+
+    @Test
+    void retryAfterBeyondMaxBackoffIsCapped() {
+        long wait = DiagnosisBackoff.computeWithJitter(1L, 1, Long.MAX_VALUE);
+        assertEquals(DiagnosisBackoff.MAX_BACKOFF_MS, wait);
+        assertTrue(wait > 0);
+    }
 }

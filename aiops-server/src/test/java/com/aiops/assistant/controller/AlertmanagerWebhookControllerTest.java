@@ -2,6 +2,7 @@ package com.aiops.assistant.controller;
 
 import com.aiops.assistant.config.WebhookProperties;
 import com.aiops.assistant.dto.AlertmanagerWebhookPayload;
+import com.aiops.assistant.dto.WebhookIngestResult;
 import com.aiops.assistant.service.AlertService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
@@ -20,6 +21,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 /**
  * Webhook 鉴权单测（直接调用控制器，不启动完整容器）。
@@ -42,6 +44,8 @@ class AlertmanagerWebhookControllerTest {
         properties = new WebhookProperties();
         properties.setSecret(SECRET);
         controller = new AlertmanagerWebhookController(alertService, new ObjectMapper(), properties);
+        // 默认：单条告警全部接收成功（具体失败语义由 WebhookBatchSemanticsIT 用真实事务验证）
+        when(alertService.ingestWebhook(any(), anyString())).thenReturn(new WebhookIngestResult(1));
     }
 
     @Test
@@ -130,16 +134,21 @@ class AlertmanagerWebhookControllerTest {
     }
 
     @Test
-    void rejectsWhenBodyReEncodedDifferently() throws Exception {
-        // 用错误字符集构造的字节签名，必须被拒绝（证明校验针对原始字节而非解码后字符串）
-        byte[] wrongBytes = BODY.getBytes(StandardCharsets.ISO_8859_1);
+    void rejectsSignatureComputedOverDifferentlyEncodedBytes() throws Exception {
+        // 非 ASCII 内容在 UTF-8 与 ISO-8859-1 下字节不同：用错误编码算出的签名必须被拒绝，
+        // 证明校验针对原始字节而非"解码后再编码"的字符串
+        String nonAsciiBody = "{\"receiver\":\"ops\",\"status\":\"firing\",\"alerts\":[{\"status\":\"firing\","
+                + "\"fingerprint\":\"fp-cn\",\"labels\":{\"alertname\":\"磁盘告警\"}}]}";
+        byte[] wrongBytes = nonAsciiBody.getBytes(StandardCharsets.ISO_8859_1);
+        byte[] realBytes = nonAsciiBody.getBytes(StandardCharsets.UTF_8);
+        org.junit.jupiter.api.Assertions.assertFalse(java.util.Arrays.equals(wrongBytes, realBytes), "前提：两种编码字节必须不同");
+
         MockHttpServletResponse response = new MockHttpServletResponse();
-
         controller.receive(AlertmanagerWebhookController.computeHmacSha256(SECRET, wrongBytes),
-                bytes(BODY), response);
+                realBytes, response);
 
-        // 对纯 ASCII 内容两种编码一致，此用例仅确保不抛异常；中文场景由上一个用例覆盖
-        assertEquals(200, response.getStatus());
+        assertEquals(403, response.getStatus());
+        verifyNoInteractions(alertService);
     }
 
     @Test
