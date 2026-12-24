@@ -41,4 +41,18 @@ public interface IncidentRepository extends JpaRepository<Incident, Long> {
             "ORDER BY i.lastFiredAt DESC")
     Page<Incident> findVisibleByCreatorIdAndStatusOrderByLastFiredAtDesc(
             @Param("creatorId") Long creatorId, @Param("status") String status, Pageable pageable);
+
+    /**
+     * 对账用：处于活动态、已有关联告警、但已没有任何 FIRING/ACKED 告警的 Incident ID。
+     *
+     * <p>这些 Incident 本应已被"告警恢复"事件自动关闭，若事件丢失就会永久挂住，
+     * 由对账调度按 ID 顺序分批收敛。
+     */
+    @Query(value = "SELECT i.id FROM incidents i "
+            + "WHERE i.status IN ('OPEN', 'INVESTIGATING') "
+            + "AND EXISTS (SELECT 1 FROM alert_incidents ai WHERE ai.incident_id = i.id) "
+            + "AND NOT EXISTS (SELECT 1 FROM alert_incidents ai JOIN alerts a ON a.id = ai.alert_id "
+            + "WHERE ai.incident_id = i.id AND a.status IN ('FIRING', 'ACKED')) "
+            + "ORDER BY i.id LIMIT :limit", nativeQuery = true)
+    List<Long> findActiveIncidentIdsWithoutActiveAlerts(@Param("limit") int limit);
 }

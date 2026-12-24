@@ -1,5 +1,7 @@
 package com.aiops.assistant.common;
 
+import java.util.concurrent.ThreadLocalRandom;
+
 /**
  * 诊断重试退避计算工具。
  *
@@ -33,5 +35,29 @@ public final class DiagnosisBackoff {
             raw = Long.MAX_VALUE;
         }
         return Math.min(raw, MAX_BACKOFF_MS);
+    }
+
+    /**
+     * 指数退避 + 随机抖动（equal jitter）。
+     *
+     * <p>抖动区间：在 [0, {@link #compute(long, int)}] 内均匀随机取值；
+     * 当上游通过 Retry-After 给出建议等待（retryAfterMs &gt; 0）时，实际等待不得早于该值，
+     * 即 {@code wait = max(random(0, exp), retryAfterMs)}；最终仍受 {@link #MAX_BACKOFF_MS} 上限约束。
+     *
+     * <p>保留 {@link #compute(long, int)} 的纯指数语义不变，以兼容既有 DiagnosisBackoffTest。
+     *
+     * @param baseMs      基础间隔（毫秒），&lt;=0 时按 1ms 处理
+     * @param attempts    已执行次数（本次失败时的 attempts）
+     * @param retryAfterMs 上游 Retry-After 解析出的建议等待毫秒数，可为 {@code null}
+     * @return 非负、不超过 {@link #MAX_BACKOFF_MS}、且不早于 retryAfterMs 的退避毫秒数
+     */
+    public static long computeWithJitter(long baseMs, int attempts, Long retryAfterMs) {
+        long exponential = compute(baseMs, attempts);
+        long jitter = exponential <= 0L ? 0L : ThreadLocalRandom.current().nextLong(exponential + 1L);
+        long wait = jitter;
+        if (retryAfterMs != null && retryAfterMs > 0L) {
+            wait = Math.max(wait, retryAfterMs);
+        }
+        return Math.min(wait, MAX_BACKOFF_MS);
     }
 }

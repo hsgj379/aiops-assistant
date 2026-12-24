@@ -5,7 +5,7 @@ import javax.validation.constraints.Size;
 
 /**
  * 修改知识库请求（整体覆盖可编辑字段）。
- * 不允许修改 creatorId、is_public、view_count 等归属与统计字段。
+ * creatorId、view_count 等归属与统计字段不可改；isPublic 为可选可见性变更，null 保持现状，归属由服务端校验。
  */
 public class KnowledgeUpdateRequest {
 
@@ -29,6 +29,12 @@ public class KnowledgeUpdateRequest {
     @Size(max = 512, message = "来源链接长度不能超过 512 个字符")
     private String sourceUrl;
 
+    /**
+     * 可选：变更可见性。null = 保持现状；true = 发布为公共库；false = 收回为私有。
+     * 仅 owner 本人可改，服务端已做归属校验。
+     */
+    private Boolean isPublic;
+
     public String getTitle() { return title; }
     public void setTitle(String title) { this.title = title; }
     public String getDescription() { return description; }
@@ -41,4 +47,6 @@ public class KnowledgeUpdateRequest {
     public void setSource(String source) { this.source = source; }
     public String getSourceUrl() { return sourceUrl; }
     public void setSourceUrl(String sourceUrl) { this.sourceUrl = sourceUrl; }
+    public Boolean getIsPublic() { return isPublic; }
+    public void setIsPublic(Boolean isPublic) { this.isPublic = isPublic; }
 }

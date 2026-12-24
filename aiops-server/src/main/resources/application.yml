@@ -120,6 +120,8 @@ aiops:
     recovery-scan-ms: ${AI_DIAGNOSIS_RECOVERY_MS:3000}
     run-timeout-ms: ${AI_DIAGNOSIS_RUN_TIMEOUT_MS:300000}
     retry-backoff-base-ms: ${AI_DIAGNOSIS_BACKOFF_MS:30000}
+    # 自动诊断在「告警也无归属」时使用的检索主体用户 ID；留空则只检索公共库，不跨入私有库
+    knowledge-subject-user-id: ${AI_DIAGNOSIS_KNOWLEDGE_SUBJECT_ID:}
   webhook:
     # Alertmanager HMAC-SHA256 签名密钥；必须通过 WEBHOOK_SECRET 环境变量注入
     secret: ${WEBHOOK_SECRET:}

@@ -7,6 +7,7 @@ import com.aiops.assistant.config.DiagnosisProperties;
 import com.aiops.assistant.dto.AlertResponse;
 import com.aiops.assistant.dto.AlertStatsResponse;
 import com.aiops.assistant.dto.AlertmanagerWebhookPayload;
+import com.aiops.assistant.dto.WebhookIngestResult;
 import com.aiops.assistant.entity.Alert;
 import com.aiops.assistant.event.AlertFiringEvent;
 import com.aiops.assistant.event.AlertResolvedEvent;
@@ -21,7 +22,10 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.util.StringUtils;
 
 import java.time.Instant;
@@ -57,22 +61,38 @@ public class AlertServiceImpl implements AlertService {
      */
     private static final Map<String, Integer> SEVERITY_RANK = buildSeverityRank();
 
+    // ===== 列宽常量：必须与 Alert 实体的 @Column(length) 以及 sql/schema.sql 保持一致 =====
+    static final int COL_FINGERPRINT = 64;
+    static final int COL_NAME = 256;
+    static final int COL_SEVERITY = 16;
+    static final int COL_SERVICE = 128;
+    static final int COL_TARGET = 256;
+    static final int COL_MESSAGE = 1024;
+    static final int COL_RULE_ID = 64;
+    static final int COL_TRACE_ID = 64;
+    static final int COL_GENERATOR_URL = 512;
+
     private final AlertRepository alertRepository;
     private final DiagnosisResultRepository diagnosisResultRepository;
     private final DiagnosisProperties diagnosisProperties;
     private final ObjectMapper objectMapper;
     private final ApplicationEventPublisher eventPublisher;
+    /** 逐条告警独立事务（REQUIRES_NEW），保证单条坏数据不毒化整批。 */
+    private final TransactionTemplate itemTransaction;
 
     public AlertServiceImpl(AlertRepository alertRepository,
                             DiagnosisResultRepository diagnosisResultRepository,
                             DiagnosisProperties diagnosisProperties,
                             ObjectMapper objectMapper,
-                            ApplicationEventPublisher eventPublisher) {
+                            ApplicationEventPublisher eventPublisher,
+                            PlatformTransactionManager transactionManager) {
         this.alertRepository = alertRepository;
         this.diagnosisResultRepository = diagnosisResultRepository;
         this.diagnosisProperties = diagnosisProperties;
         this.objectMapper = objectMapper;
         this.eventPublisher = eventPublisher;
+        this.itemTransaction = new TransactionTemplate(transactionManager);
+        this.itemTransaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
 
     private static Map<String, Integer> buildSeverityRank() {
@@ -90,19 +110,52 @@ public class AlertServiceImpl implements AlertService {
     // =================================================================
 
     @Override
-    @Transactional
-    public void ingestWebhook(AlertmanagerWebhookPayload payload, String rawJson) {
+    public WebhookIngestResult ingestWebhook(AlertmanagerWebhookPayload payload, String rawJson) {
         if (payload == null || payload.getAlerts() == null || payload.getAlerts().isEmpty()) {
-            return;
+            return new WebhookIngestResult(0);
         }
-        for (AlertmanagerWebhookPayload.AlertItem item : payload.getAlerts()) {
+        List<AlertmanagerWebhookPayload.AlertItem> items = payload.getAlerts();
+        WebhookIngestResult result = new WebhookIngestResult(items.size());
+
+        // 逐条独立事务（REQUIRES_NEW）：一条坏数据（字段超长、JSON 非法、约束冲突）只回滚它自己，
+        // 不会把共享事务标成 rollback-only 从而毒化整批 500。
+        for (int i = 0; i < items.size(); i++) {
+            AlertmanagerWebhookPayload.AlertItem item = items.get(i);
             try {
-                handleAlertItem(item, rawJson);
-            } catch (Exception ex) {
-                log.error("处理单条告警失败，跳过继续: fingerprint={}, error={}",
-                        item.getFingerprint(), ex.getMessage(), ex);
+                itemTransaction.executeWithoutResult(status -> handleAlertItem(item, rawJson));
+            } catch (RuntimeException ex) {
+                boolean retryable = isTransient(ex);
+                log.error("处理单条告警失败，已隔离: index={}, fingerprint={}, retryable={}, error={}",
+                        i, item == null ? null : item.getFingerprint(), retryable, ex.getMessage(), ex);
+                result.addFailure(new WebhookIngestResult.Failure(
+                        i,
+                        item == null ? null : item.getFingerprint(),
+                        ex.getClass().getSimpleName() + ": " + ex.getMessage(),
+                        retryable));
             }
         }
+        if (result.getRejected() > 0) {
+            log.warn("Webhook 批量处理部分失败: total={}, accepted={}, rejected={}",
+                    result.getTotal(), result.getAccepted(), result.getRejected());
+        }
+        return result;
+    }
+
+    /**
+     * 瞬时故障判定：数据库连接/超时/死锁等可重试；字段超长、约束冲突、JSON 非法属于永久性错误，
+     * 重投也不会成功，必须避免让 Alertmanager 无限重试。
+     */
+    private static boolean isTransient(RuntimeException ex) {
+        Throwable cursor = ex;
+        while (cursor != null) {
+            if (cursor instanceof org.springframework.dao.TransientDataAccessException
+                    || cursor instanceof org.springframework.dao.RecoverableDataAccessException
+                    || cursor instanceof java.sql.SQLTransientException) {
+                return true;
+            }
+            cursor = cursor.getCause();
+        }
+        return false;
     }
 
     @Override
@@ -116,23 +169,28 @@ public class AlertServiceImpl implements AlertService {
         boolean isFiring = "firing".equalsIgnoreCase(item.getStatus());
 
         Alert alert = alertRepository.findByFingerprintForUpdate(fingerprint).orElse(null);
-        boolean firingAfterUpdate;
+        boolean wasFiring;
+        boolean transitionedToFiring;
 
         if (alert == null) {
             alert = createAlert(item, fingerprint, rawJson, isFiring);
             alert = alertRepository.save(alert);
-            firingAfterUpdate = isFiring;
+            wasFiring = false;
+            transitionedToFiring = isFiring;
             log.info("新建告警: id={}, fingerprint={}, severity={}, status={}",
                     alert.getId(), alert.getFingerprint(), alert.getSeverity(), alert.getStatus());
         } else {
-            firingAfterUpdate = updateAlert(alert, item, rawJson, isFiring);
+            wasFiring = "FIRING".equals(alert.getStatus()) || "ACKED".equals(alert.getStatus());
+            updateAlert(alert, item, rawJson, isFiring);
             alert = alertRepository.saveAndFlush(alert);
-            log.info("更新告警: id={}, fingerprint={}, status={}",
-                    alert.getId(), alert.getFingerprint(), alert.getStatus());
+            // 只有"从非活跃态进入 firing"才需要新建诊断任务：
+            // 重复 firing（Alertmanager 周期性重发）不再重复消耗模型 Token
+            transitionedToFiring = isFiring && !wasFiring;
+            log.info("更新告警: id={}, fingerprint={}, status={}, transitionedToFiring={}",
+                    alert.getId(), alert.getFingerprint(), alert.getStatus(), transitionedToFiring);
         }
 
-        // 事务提交后触发异步事件
-        if (firingAfterUpdate) {
+        if (transitionedToFiring) {
             // 关键：诊断任务在本业务事务内原子落库（ON DUPLICATE KEY UPDATE + 唯一约束保证同一告警仅一个活跃任务）。
             // Alert 与 DiagnosisResult 同时提交或同时回滚；事件仅用于唤醒。
             // 说明：MySQL Connector/J 默认 useAffectedRows=false（CLIENT_FOUND_ROWS），
@@ -142,7 +200,9 @@ public class AlertServiceImpl implements AlertService {
                     alert.getId(), null, "AUTO", diagnosisProperties.getMaxAttempts());
             log.info("自动诊断任务已就绪（新建或复用已有活跃任务）: alertId={}", alert.getId());
             eventPublisher.publishEvent(new AlertFiringEvent(alert.getId()));
-        } else {
+        } else if (!isFiring) {
+            // 恢复事件：无论新建还是重复通知都发布，但下游 onAlertResolved 对终态 Incident
+            // 直接返回（幂等），因此重复投递不会覆盖人工 resolvedBy，也不会重复关闭。
             eventPublisher.publishEvent(new AlertResolvedEvent(alert.getId()));
         }
     }
@@ -153,6 +213,12 @@ public class AlertServiceImpl implements AlertService {
 
     private String resolveFingerprint(AlertmanagerWebhookPayload.AlertItem item) {
         if (StringUtils.hasText(item.getFingerprint())) {
+            // fingerprint 是幂等键，截断会造成"同一告警换 key"→重复插入/唯一键冲突，
+            // 因此超长直接判定为非法数据（按永久性错误隔离到本条目），不做截断。
+            if (item.getFingerprint().length() > COL_FINGERPRINT) {
+                throw new IllegalArgumentException("fingerprint 超长: length="
+                        + item.getFingerprint().length() + ", max=" + COL_FINGERPRINT);
+            }
             return item.getFingerprint();
         }
         Map<String, String> labels = item.getLabels() == null ? new LinkedHashMap<String, String>() : item.getLabels();
@@ -170,31 +236,31 @@ public class AlertServiceImpl implements AlertService {
     private Alert createAlert(AlertmanagerWebhookPayload.AlertItem item,
                               String fingerprint, String rawJson, boolean isFiring) {
         Alert a = new Alert();
-        a.setFingerprint(fingerprint);
+        a.setFingerprint(fit(fingerprint, COL_FINGERPRINT));
         a.setSource("ALERTMANAGER");
         a.setCreatorId(null);
 
         Map<String, String> labels = nvlMap(item.getLabels());
         Map<String, String> annotations = nvlMap(item.getAnnotations());
 
-        a.setName(firstNonBlank(
+        a.setName(fit(firstNonBlank(
                 labels.get("alertname"),
                 annotations.get("summary"),
-                "Unnamed Alert"));
-        a.setSeverity(normalizeSeverity(labels.get("severity")));
-        a.setService(firstNonBlank(
+                "Unnamed Alert"), COL_NAME));
+        a.setSeverity(fit(normalizeSeverity(labels.get("severity")), COL_SEVERITY));
+        a.setService(fit(firstNonBlank(
                 labels.get("service"),
                 labels.get("job"),
-                labels.get("namespace")));
-        a.setTarget(firstNonBlank(
+                labels.get("namespace")), COL_SERVICE));
+        a.setTarget(fit(firstNonBlank(
                 labels.get("instance"),
                 labels.get("host"),
-                labels.get("pod")));
-        a.setMessage(firstNonBlank(annotations.get("description"), annotations.get("summary")));
+                labels.get("pod")), COL_TARGET));
+        a.setMessage(fit(firstNonBlank(annotations.get("description"), annotations.get("summary")), COL_MESSAGE));
 
-        a.setRuleId(labels.get("alertname"));
-        a.setTraceId(labels.get("trace_id"));
-        a.setGeneratorUrl(item.getGeneratorURL());
+        a.setRuleId(fit(labels.get("alertname"), COL_RULE_ID));
+        a.setTraceId(fit(labels.get("trace_id"), COL_TRACE_ID));
+        a.setGeneratorUrl(fit(item.getGeneratorURL(), COL_GENERATOR_URL));
 
         try {
             a.setLabelsJson(objectMapper.writeValueAsString(labels));
@@ -229,10 +295,13 @@ public class AlertServiceImpl implements AlertService {
     }
 
     /**
-     * 更新已有记录。返回值表示本次更新后告警是否处于 FIRING 状态，供上层决定发布哪个事件。
+     * 更新已有记录（状态机：RESOLVED/新建 → FIRING → ACKED → RESOLVED）。
+     *
+     * <p>只负责状态与字段刷新；是否需要发事件由 {@link #handleAlertItem} 依据
+     * "是否发生 firing 跃迁"判断，避免重复 firing 反复触发诊断。
      */
-    private boolean updateAlert(Alert alert, AlertmanagerWebhookPayload.AlertItem item,
-                                String rawJson, boolean isFiring) {
+    private void updateAlert(Alert alert, AlertmanagerWebhookPayload.AlertItem item,
+                             String rawJson, boolean isFiring) {
         boolean wasFiring = "FIRING".equals(alert.getStatus()) || "ACKED".equals(alert.getStatus());
         LocalDateTime now = LocalDateTime.now();
         LocalDateTime startsAt = parseRfc3339(item.getStartsAt());
@@ -263,7 +332,7 @@ public class AlertServiceImpl implements AlertService {
         }
 
         // 无论如何，刷新 generatorUrl / labelsJson / annotationsJson / rawDataJson
-        alert.setGeneratorUrl(item.getGeneratorURL());
+        alert.setGeneratorUrl(fit(item.getGeneratorURL(), COL_GENERATOR_URL));
         try {
             alert.setLabelsJson(objectMapper.writeValueAsString(nvlMap(item.getLabels())));
         } catch (JsonProcessingException ex) {
@@ -275,7 +344,14 @@ public class AlertServiceImpl implements AlertService {
             log.warn("annotations 序列化失败: {}", ex.getMessage());
         }
         alert.setRawDataJson(rawJson);
-        return isFiring;
+        // 更新路径同样按列宽截断，避免"新告警能入库、同名告警后续推送超长"这种不对称失败
+        alert.setSeverity(fit(normalizeSeverity(alert.getSeverity()), COL_SEVERITY));
+        alert.setService(fit(alert.getService(), COL_SERVICE));
+        alert.setTarget(fit(alert.getTarget(), COL_TARGET));
+        alert.setMessage(fit(alert.getMessage(), COL_MESSAGE));
+        alert.setName(fit(alert.getName(), COL_NAME));
+        alert.setRuleId(fit(alert.getRuleId(), COL_RULE_ID));
+        alert.setTraceId(fit(alert.getTraceId(), COL_TRACE_ID));
     }
 
     private boolean isSeverityWorse(String candidate, String current) {
@@ -316,6 +392,14 @@ public class AlertServiceImpl implements AlertService {
         return AlertResponse.from(alert);
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public void assertAccessible(Long alertId, Long creatorId) {
+        Alert alert = alertRepository.findById(alertId)
+                .orElseThrow(() -> new NotFoundException("告警不存在或无权限访问"));
+        checkAccess(alert, creatorId);
+    }
+
     private void checkAccess(Alert alert, Long creatorId) {
         if (alert.getCreatorId() == null) {
             // 系统告警对所有人可见
@@ -336,13 +420,26 @@ public class AlertServiceImpl implements AlertService {
         Alert alert = alertRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("告警不存在或无权限访问"));
         checkAccess(alert, userId);
-        if ("RESOLVED".equals(alert.getStatus())) {
+        String status = alert.getStatus();
+        if ("RESOLVED".equals(status)) {
             throw new ConflictException("已恢复的告警不能 ACK");
         }
-        alert.setStatus("ACKED");
-        alert.setAcknowledgedBy(userId);
-        alert.setAcknowledgedAt(LocalDateTime.now());
-        return AlertResponse.from(alertRepository.save(alert));
+        if ("CLOSED".equals(status)) {
+            throw new ConflictException("已关闭的告警不能 ACK");
+        }
+        if ("ACKED".equals(status)) {
+            // 幂等：重复 ACK 不报错，也不覆盖首次确认人与时间
+            return AlertResponse.from(alert);
+        }
+        LocalDateTime now = LocalDateTime.now();
+        // 条件 UPDATE：WHERE status = 'FIRING'，与 webhook 的并发状态变更互斥，杜绝丢失更新
+        int updated = alertRepository.acknowledgeIfFiring(id, userId, now);
+        if (updated == 0) {
+            throw new ConflictException("告警状态已被并发修改，请刷新后重试");
+        }
+        Alert reloaded = alertRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("告警不存在或无权限访问"));
+        return AlertResponse.from(reloaded);
     }
 
     @Override
@@ -351,13 +448,20 @@ public class AlertServiceImpl implements AlertService {
         Alert alert = alertRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("告警不存在或无权限访问"));
         checkAccess(alert, userId);
-        if ("RESOLVED".equals(alert.getStatus())) {
+        String status = alert.getStatus();
+        if ("RESOLVED".equals(status)) {
             return AlertResponse.from(alert);
         }
-        alert.setStatus("RESOLVED");
-        alert.setResolvedBy(userId);
-        alert.setRecoveredAt(LocalDateTime.now());
-        Alert saved = alertRepository.saveAndFlush(alert);
+        if ("CLOSED".equals(status)) {
+            throw new ConflictException("已关闭的告警不能手动恢复");
+        }
+        LocalDateTime now = LocalDateTime.now();
+        int updated = alertRepository.resolveIfActive(id, userId, now);
+        if (updated == 0) {
+            throw new ConflictException("告警状态已被并发修改，请刷新后重试");
+        }
+        Alert saved = alertRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("告警不存在或无权限访问"));
         eventPublisher.publishEvent(new AlertResolvedEvent(saved.getId()));
         return AlertResponse.from(saved);
     }
@@ -407,7 +511,12 @@ public class AlertServiceImpl implements AlertService {
         severityMap.put(SEV_WARN, 0L);
         severityMap.put(SEV_INFO, 0L);
         for (Object[] row : sevRows) {
-            severityMap.put((String) row[0], (Long) row[1]);
+            // 历史数据里存在未规范化的 severity（如 alertmanager 原始值 "critical"），
+            // 直接按原值 put 会让同一级别出现 CRITICAL/critical 两个键（2026-12-24 实测），
+            // 归一化后再合并计数，保证同一规范值只有一个键。
+            String level = normalizeSeverity((String) row[0]);
+            Long prev = severityMap.get(level);
+            severityMap.put(level, (prev == null ? 0L : prev) + (Long) row[1]);
         }
         r.setSeverityCounts(severityMap);
 
@@ -474,5 +583,21 @@ public class AlertServiceImpl implements AlertService {
             }
         }
         return null;
+    }
+
+    /**
+     * 按数据库列宽截断。
+     *
+     * <p>Alertmanager 的 annotations / generatorURL 长度完全不受控，而 MySQL 严格模式下
+     * 超长写入会抛 DataIntegrityViolationException。不截断就意味着"一条超长 description
+     * 可以让整批告警入库失败"，因此写入前统一按实体列宽裁剪，并记录原始长度便于追踪。
+     */
+    static String fit(String value, int maxLength) {
+        if (value == null || value.length() <= maxLength) {
+            return value;
+        }
+        log.warn("字段超长已截断: originalLength={}, maxLength={}, prefix={}",
+                value.length(), maxLength, value.substring(0, Math.min(32, maxLength)));
+        return value.substring(0, maxLength);
     }
 }

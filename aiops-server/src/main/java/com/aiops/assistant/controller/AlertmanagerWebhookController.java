@@ -2,6 +2,7 @@ package com.aiops.assistant.controller;
 
 import com.aiops.assistant.config.WebhookProperties;
 import com.aiops.assistant.dto.AlertmanagerWebhookPayload;
+import com.aiops.assistant.dto.WebhookIngestResult;
 import com.aiops.assistant.service.AlertService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
@@ -18,7 +19,9 @@ import javax.crypto.spec.SecretKeySpec;
 import javax.servlet.http.HttpServletResponse;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
@@ -124,13 +127,35 @@ public class AlertmanagerWebhookController {
             return buildError("empty_payload");
         }
 
-        // 5. 落库（幂等）
-        alertService.ingestWebhook(payload, new String(rawBody, StandardCharsets.UTF_8));
+        // 5. 落库（逐条独立事务 + 幂等）
+        WebhookIngestResult result = alertService.ingestWebhook(payload, new String(rawBody, StandardCharsets.UTF_8));
 
-        // 6. 返回成功
+        // 6. 响应语义：
+        //    - 全部成功 → 200 ok
+        //    - 部分条目的永久性错误（超长/非法数据）→ 200 partial，避免 Alertmanager 对同一批无限重投
+        //    - 存在瞬时数据库故障 → 503，让 Alertmanager 重投（重投是幂等的）
+        if (result.isRetryable()) {
+            log.warn("Webhook 存在瞬时故障，返回 503 触发重投: rejected={}", result.getRejected());
+            response.setStatus(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
+        }
         Map<String, Object> resp = new HashMap<String, Object>();
-        resp.put("received", payload.getAlerts().size());
-        resp.put("status", "ok");
+        resp.put("received", result.getTotal());
+        resp.put("accepted", result.getAccepted());
+        resp.put("rejected", result.getRejected());
+        resp.put("status", result.getRejected() == 0 ? "ok" : "partial");
+        if (result.getRejected() > 0) {
+            List<Map<String, Object>> failures = new ArrayList<Map<String, Object>>();
+            for (WebhookIngestResult.Failure failure : result.getFailures()) {
+                Map<String, Object> item = new HashMap<String, Object>();
+                item.put("index", failure.getIndex());
+                item.put("fingerprint", failure.getFingerprint());
+                item.put("retryable", failure.isRetryable());
+                // 只回传异常类型与消息，不回显请求原文，避免把告警内容/敏感字段二次外泄到响应
+                item.put("error", failure.getError());
+                failures.add(item);
+            }
+            resp.put("failures", failures);
+        }
         return resp;
     }
 

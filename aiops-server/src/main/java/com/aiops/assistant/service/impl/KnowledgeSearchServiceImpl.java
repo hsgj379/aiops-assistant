@@ -155,6 +155,19 @@ public class KnowledgeSearchServiceImpl implements KnowledgeSearchService {
         return sources;
     }
 
+    /**
+     * 解析本次检索允许访问的知识库范围。
+     *
+     * <p>授权口径（与裁决一致，不再改动）：
+     * <ul>
+     *   <li>显式传入 knowledgeIds：只允许 owner 本人或公共库；他人私有库 / 不存在一律抛
+     *       {@link NotFoundException}（404 语义、文案不变）。</li>
+     *   <li>未指定 knowledgeIds：默认范围 = 公共库 + 本人私有库（userId != null）；
+     *       userId == null（系统触发）时仅公共库。</li>
+     * </ul>
+     * 仅纳入 activeRevision > 0（已有可检索版本）的知识库；无命中在后续流程正常降级，
+     * 不在此伪造来源。
+     */
     private Map<Long, KnowledgeBase> resolveAccessible(List<Long> knowledgeIds, Long userId) {
         List<KnowledgeBase> knowledgeBases = new ArrayList<KnowledgeBase>();
         if (knowledgeIds != null && !knowledgeIds.isEmpty()) {
@@ -166,24 +179,25 @@ public class KnowledgeSearchServiceImpl implements KnowledgeSearchService {
                 if (id == null || id <= 0L) {
                     throw new RagException(400, "knowledgeId 必须是正整数");
                 }
-                KnowledgeBase knowledgeBase = knowledgeBaseRepository.findByIdAndCreatorId(id, userId)
+                KnowledgeBase knowledgeBase = knowledgeBaseRepository
+                        .findByIdAndPublicOrCreatorId(id, userId)
                         .orElseThrow(() -> new NotFoundException(NOT_FOUND_MESSAGE));
                 if (knowledgeBase.getActiveRevision() != null && knowledgeBase.getActiveRevision() > 0L) {
                     knowledgeBases.add(knowledgeBase);
                 }
             }
         } else {
-            List<KnowledgeBase> own;
-            if (userId == null) {
-                // 系统触发（如自动 AI 诊断）：使用公开知识库
-                own = knowledgeBaseRepository
-                        .findTop20ByIsPublicAndActiveRevisionGreaterThanOrderByUpdatedAtDesc((byte) 1, 0L);
-            } else {
-                own = knowledgeBaseRepository
+            // 公共库始终纳入；本人私有库仅在登录主体存在时纳入。
+            List<KnowledgeBase> publicBases = knowledgeBaseRepository
+                    .findTop20ByIsPublicAndActiveRevisionGreaterThanOrderByUpdatedAtDesc((byte) 1, 0L);
+            knowledgeBases.addAll(publicBases);
+            if (userId != null) {
+                List<KnowledgeBase> ownBases = knowledgeBaseRepository
                         .findTop20ByCreatorIdAndActiveRevisionGreaterThanOrderByUpdatedAtDesc(userId, 0L);
+                knowledgeBases.addAll(ownBases);
             }
-            int max = Math.min(own.size(), properties.getMaxKnowledgeBases());
-            knowledgeBases.addAll(own.subList(0, max));
+            int max = Math.min(knowledgeBases.size(), properties.getMaxKnowledgeBases());
+            knowledgeBases = new ArrayList<KnowledgeBase>(knowledgeBases.subList(0, max));
         }
         Map<Long, KnowledgeBase> result = new LinkedHashMap<Long, KnowledgeBase>();
         for (KnowledgeBase knowledgeBase : knowledgeBases) {

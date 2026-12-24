@@ -25,6 +25,7 @@ import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * Incident 聚合实现。
@@ -41,6 +42,8 @@ public class IncidentServiceImpl implements IncidentService {
     private static final Logger log = LoggerFactory.getLogger(IncidentServiceImpl.class);
 
     private static final List<String> ACTIVE_INCIDENT_STATUSES = Arrays.asList("OPEN", "INVESTIGATING");
+    /** 终态：再次收到 firing 时需要重新打开（CLOSED 是不可再开的终态，走新建 Incident）。 */
+    private static final List<String> TERMINAL_INCIDENT_STATUSES = Arrays.asList("RESOLVED");
     private static final List<String> ACTIVE_ALERT_STATUSES = Arrays.asList("FIRING", "ACKED");
 
     /** severity 越严重 rank 值越大 */
@@ -81,10 +84,29 @@ public class IncidentServiceImpl implements IncidentService {
         Alert alert = alertRepository.findById(alertId)
                 .orElseThrow(() -> new NotFoundException("告警不存在"));
 
-        // 1. 不能重复关联
-        if (alertIncidentRepository.findByAlertId(alert.getId()).isPresent()) {
-            log.debug("告警 {} 已有关联 Incident，跳过聚合", alertId);
-            return;
+        // 1. 已有关联：只有 Incident 处于活动态才跳过；已 RESOLVED 的必须重新打开，
+        //    否则抖动型告警会永久挂在一个"已恢复"的 Incident 上，永远无法再次聚合。
+        Optional<AlertIncident> binding = alertIncidentRepository.findByAlertId(alert.getId());
+        if (binding.isPresent()) {
+            Incident bound = incidentRepository.findById(binding.get().getIncidentId()).orElse(null);
+            if (bound == null) {
+                // 脏关联（Incident 记录被删）：清掉残留绑定后重新聚合
+                log.warn("告警 {} 的 Incident 关联指向不存在的记录，清理后重新聚合", alertId);
+                alertIncidentRepository.deleteByAlertId(alert.getId());
+            } else if (ACTIVE_INCIDENT_STATUSES.contains(bound.getStatus())) {
+                log.debug("告警 {} 已关联活动 Incident {}，跳过聚合", alertId, bound.getId());
+                return;
+            } else if (TERMINAL_INCIDENT_STATUSES.contains(bound.getStatus())) {
+                log.info("告警 {} 重新 firing，Incident {} 由 {} 重新打开",
+                        alertId, bound.getId(), bound.getStatus());
+                reopenIncident(bound, alert);
+                return;
+            } else {
+                // CLOSED 等不可重开的终态：重建关联，让本次告警进入新的 Incident
+                log.info("告警 {} 重新 firing，原 Incident {} 状态为 {}，改为新建 Incident",
+                        alertId, bound.getId(), bound.getStatus());
+                alertIncidentRepository.deleteByAlertId(alert.getId());
+            }
         }
 
         // 2. 没有 service 的告警无法聚合 —— 直接新建 Incident
@@ -130,6 +152,13 @@ public class IncidentServiceImpl implements IncidentService {
             return;
         }
 
+        // 幂等 + 不覆盖人工操作人：已经处于终态（人工 resolve 或此前自动关闭）时直接忽略，
+        // 否则会把 resolvedBy 覆写成 null、把 resolvedAt 刷新成"最后一次告警恢复时间"。
+        if (!ACTIVE_INCIDENT_STATUSES.contains(incident.getStatus())) {
+            log.debug("Incident {} 当前状态 {}，忽略重复的恢复事件", incident.getId(), incident.getStatus());
+            return;
+        }
+
         // 查 Incident 下剩余多少 FIRING / ACKED 告警
         List<Long> alertIds = alertIncidentRepository.findAlertIdsByIncidentId(incident.getId());
         long remainingActive = alertIds.isEmpty() ? 0 :
@@ -146,6 +175,30 @@ public class IncidentServiceImpl implements IncidentService {
             incident.setAlertCount((int) alertIncidentRepository.countByIncidentId(incident.getId()));
             incidentRepository.save(incident);
         }
+    }
+
+    /**
+     * 对账用：若 Incident 仍处于活动态但已没有任何活跃告警，则自动关闭。
+     *
+     * <p>用于补偿"恢复事件丢失"：事件只是通知，DB 状态才是事实来源。
+     * 幂等：非活动态直接返回；仍有活跃告警直接返回。
+     */
+    @Override
+    @Transactional
+    public boolean closeIfNoActiveAlerts(Long incidentId) {
+        Incident incident = incidentRepository.findById(incidentId).orElse(null);
+        if (incident == null || !ACTIVE_INCIDENT_STATUSES.contains(incident.getStatus())) {
+            return false;
+        }
+        if (alertRepository.countActiveAlertsByIncidentId(incident.getId()) > 0) {
+            return false;
+        }
+        incident.setStatus("RESOLVED");
+        incident.setResolvedBy(null);
+        incident.setResolvedAt(LocalDateTime.now());
+        incidentRepository.save(incident);
+        log.info("Incident {} 由对账任务自动关闭（无活跃告警）", incident.getId());
+        return true;
     }
 
     @Override
@@ -237,6 +290,27 @@ public class IncidentServiceImpl implements IncidentService {
         ai.setAlertId(alert.getId());
         ai.setIncidentId(incident.getId());
         alertIncidentRepository.save(ai);
+    }
+
+    /**
+     * 把已 RESOLVED 的 Incident 重新打开（告警抖动 FIRING→RESOLVED→FIRING）。
+     *
+     * <p>保留原有 alertCount 历史与首次触发时间，清空上一轮的确认/解决痕迹，
+     * 因为本轮的处置人尚未出现，留着旧值会让人误以为本轮已被处理。
+     */
+    private void reopenIncident(Incident incident, Alert alert) {
+        incident.setStatus("OPEN");
+        incident.setResolvedBy(null);
+        incident.setResolvedAt(null);
+        incident.setAcknowledgedBy(null);
+        incident.setAcknowledgedAt(null);
+        LocalDateTime firedAt = firstNonNull(alert.getFiredAt(), alert.getStartedAt(), LocalDateTime.now());
+        incident.setLastFiredAt(firedAt);
+        incident.setAlertCount((int) alertIncidentRepository.countByIncidentId(incident.getId()));
+        if (isSeverityWorse(alert.getSeverity(), incident.getSeverity())) {
+            incident.setSeverity(alert.getSeverity());
+        }
+        incidentRepository.save(incident);
     }
 
     private void updateIncidentFromAlert(Incident incident, Alert alert) {

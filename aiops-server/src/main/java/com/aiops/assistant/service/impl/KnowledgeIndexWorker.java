@@ -222,7 +222,8 @@ public class KnowledgeIndexWorker {
             }
 
             task.setStatus(RUNNING);
-            task.setAttempts((task.getAttempts() == null ? 0 : task.getAttempts()) + 1);
+            int claimedAttempts = (task.getAttempts() == null ? 0 : task.getAttempts()) + 1;
+            task.setAttempts(claimedAttempts);
             task.setStartedAt(LocalDateTime.now());
             task.setEndedAt(null);
             task.setNextRetryAt(null);
@@ -233,7 +234,7 @@ public class KnowledgeIndexWorker {
             knowledgeBase.setIndexError(null);
             knowledgeBaseRepository.save(knowledgeBase);
             return new IndexSnapshot(task.getId(), task.getKnowledgeId(),
-                    task.getContentHash(), knowledgeBase.getContent());
+                    task.getContentHash(), knowledgeBase.getContent(), claimedAttempts);
         });
     }
 
@@ -422,6 +423,11 @@ public class KnowledgeIndexWorker {
         KnowledgeBase knowledgeBase = knowledgeBaseRepository.findByIdForUpdate(snapshot.knowledgeId).orElse(null);
         KnowledgeIndexTask task = taskRepository.findById(snapshot.taskId).orElse(null);
         if (task == null || !RUNNING.equals(task.getStatus())) {
+            throw new TaskStoppedException();
+        }
+        // attempts 是领取时写入的 fencing token（第 N 次执行）：被"超时恢复 + 重新领取"后，
+        // 新 Worker 会把它 +1，旧 Worker 之后的所有写入都会因此失效，不会覆盖新执行的结果。
+        if (task.getAttempts() == null || task.getAttempts().intValue() != snapshot.attempts) {
             throw new TaskStoppedException();
         }
         String actualHash = knowledgeBase == null ? null : HashUtils.sha256(knowledgeBase.getContent());
@@ -774,12 +780,16 @@ public class KnowledgeIndexWorker {
         private final Long knowledgeId;
         private final String contentHash;
         private final String content;
+        /** 本次领取时的 attempts（第 N 次执行），作为 fencing token 使用。 */
+        private final int attempts;
 
-        private IndexSnapshot(Long taskId, Long knowledgeId, String contentHash, String content) {
+        private IndexSnapshot(Long taskId, Long knowledgeId, String contentHash, String content,
+                              int attempts) {
             this.taskId = taskId;
             this.knowledgeId = knowledgeId;
             this.contentHash = contentHash;
             this.content = content;
+            this.attempts = attempts;
         }
     }
 

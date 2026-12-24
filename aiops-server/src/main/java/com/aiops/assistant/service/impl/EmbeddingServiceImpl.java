@@ -140,8 +140,12 @@ public class EmbeddingServiceImpl implements EmbeddingService {
                     AiException.CODE_AUTH_FAILED);
         }
         if (status == 429) {
-            log.warn("Embedding 服务限流: status={}", status);
-            throw new AiException(503, "Embedding 服务请求过于频繁，请稍后重试");
+            Long retryAfterMs = AiServiceImpl.parseRetryAfter(
+                    response.getHeaders().getFirst("Retry-After"));
+            log.warn("Embedding 服务限流: status=429, retryAfterMs={}", retryAfterMs);
+            // 与 Chat 调用一致：保留原始 429 与 Retry-After，错误码供机器判定
+            throw new AiException(429, "Embedding 服务请求过于频繁，请稍后重试",
+                    AiException.CODE_RATE_LIMITED, retryAfterMs);
         }
         if (status != 200) {
             log.warn("Embedding 服务请求异常: status={}", status);

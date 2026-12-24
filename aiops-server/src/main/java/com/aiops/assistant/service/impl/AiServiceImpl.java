@@ -27,11 +27,18 @@ import org.springframework.web.client.RestTemplate;
 
 import java.net.SocketTimeoutException;
 import java.net.URI;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -102,7 +109,10 @@ public class AiServiceImpl implements AiService {
         ensureConfigured();
         RagInvocation rag = prepareRag(request.getUseRag(), request.getKnowledgeIds(), request.getQuestion(), userId);
         long start = System.currentTimeMillis();
-        ModelCallResult call = callModel(buildChatMessages(request.getQuestion(), rag.result.getContext()), false);
+        // 问答与诊断一致地关闭思考链：默认模型 qwen4-max 的思考内容同样计入 max_tokens，
+        // 带 RAG 上下文的问答实测 reasoning_tokens≈900、总输出触顶 4000 导致 finish_reason=length，
+        // 接口返回 502「输出被截断」，且单次耗时 50s+ 逼近 readTimeout（2026-12-24 e2e 实测）。
+        ModelCallResult call = callModel(buildChatMessages(request.getQuestion(), rag.result.getContext()), true);
         long elapsed = System.currentTimeMillis() - start;
 
         AiChatResponse response = new AiChatResponse();
@@ -274,8 +284,9 @@ public class AiServiceImpl implements AiService {
         body.put("max_tokens", properties.getMaxOutputTokens());
         body.put("stream", false);
         if (disableThinking) {
-            // 诊断要求严格 JSON 输出：关掉思考链，否则思考内容会吃光 max_tokens，
-            // 真正答案落在 message.content 里为空（表现为「AI 诊断结果格式异常」，2026-12-18 实测）。
+            // 关闭思考链：qwen4-max 等推理模型的 reasoning 内容同样占 max_tokens 预算，
+            // ① 诊断要求严格 JSON，思考吃光预算会让 message.content 为空（表现为「AI 诊断结果格式异常」，2026-12-18 实测）；
+            // ② 带 RAG 的问答会因 reasoning≈900 tokens 触顶 4000 而 finish_reason=length（2026-12-24 实测 502）。
             body.put("enable_thinking", false);
         }
 
@@ -309,8 +320,12 @@ public class AiServiceImpl implements AiService {
                     AiException.CODE_AUTH_FAILED);
         }
         if (status == 429) {
-            log.warn("AI 模型限流: status={}", status);
-            throw new AiException(503, "AI 服务请求过于频繁，请稍后重试");
+            Long retryAfterMs = parseRetryAfter(response.getHeaders().getFirst("Retry-After"));
+            log.warn("AI 模型限流: status=429, retryAfterMs={}", retryAfterMs);
+            // 保留原始 429 状态码与 Retry-After 建议时长，不再包装成 503 丢失信息；
+            // 错误码 CODE_RATE_LIMITED 供调用方机器判定，禁止按文案匹配。
+            throw new AiException(429, "AI 服务请求过于频繁，请稍后重试",
+                    AiException.CODE_RATE_LIMITED, retryAfterMs);
         }
         if (status >= 500) {
             log.warn("AI 模型服务端错误: status={}", status);
@@ -332,6 +347,52 @@ public class AiServiceImpl implements AiService {
             cause = cause.getCause();
         }
         return false;
+    }
+
+    /** HTTP-date 格式：RFC 1123（标准）、RFC 850（旧版，日-月-年）、asctime（无年份分隔）。 */
+    private static final DateTimeFormatter[] HTTP_DATE_FORMATTERS = {
+            DateTimeFormatter.RFC_1123_DATE_TIME.withLocale(Locale.ROOT),
+            DateTimeFormatter.ofPattern("EEE, dd-MMM-yy HH:mm:ss z", Locale.ROOT),
+            DateTimeFormatter.ofPattern("EEE MMM dd HH:mm:ss yyyy", Locale.ROOT)
+    };
+
+    /**
+     * 解析上游 Retry-After 头，返回建议等待毫秒数。
+     * 支持两种形式：delta-seconds（纯数字秒）与 HTTP-date（RFC 1123 / RFC 850 / asctime）；
+     * 缺失或无法解析时返回 {@code null}，调用方不得据此推断重试时机。
+     */
+    static Long parseRetryAfter(String header) {
+        if (!StringUtils.hasText(header)) {
+            return null;
+        }
+        String value = header.trim();
+        if (value.matches("\\d+")) {
+            long seconds = Long.parseLong(value);
+            return Math.max(0L, seconds * 1000L);
+        }
+        Instant instant = parseHttpDate(value);
+        if (instant == null) {
+            return null;
+        }
+        return Math.max(0L, instant.toEpochMilli() - Instant.now().toEpochMilli());
+    }
+
+    private static Instant parseHttpDate(String value) {
+        for (DateTimeFormatter formatter : HTTP_DATE_FORMATTERS) {
+            try {
+                return ZonedDateTime.parse(value, formatter).toInstant();
+            } catch (DateTimeParseException ignored) {
+                // 尝试下一种格式
+            }
+        }
+        // asctime 不带时区：按 UTC 解析
+        try {
+            return LocalDateTime.parse(value,
+                            DateTimeFormatter.ofPattern("EEE MMM dd HH:mm:ss yyyy", Locale.ROOT))
+                    .toInstant(ZoneOffset.UTC);
+        } catch (DateTimeParseException ignored) {
+            return null;
+        }
     }
 
     private ModelCallResult extractContent(String responseBody) {

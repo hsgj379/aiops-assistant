@@ -22,19 +22,33 @@ public class AiException extends RuntimeException {
     /** 上游返回内容无法解析 / 字段非法：重试大概率重复失败（常见于输出被截断） */
     public static final String CODE_INVALID_RESPONSE = "AI_INVALID_RESPONSE";
 
+    /** 上游限流（429）：可重试，但实际等待不得早于 Retry-After 指示的时间 */
+    public static final String CODE_RATE_LIMITED = "AI_RATE_LIMITED";
+
     private final int status;
 
     /** 机器可判错误码，可为 {@code null}（表示按 status 走默认规则） */
     private final String code;
 
+    /**
+     * 上游 Retry-After 解析出的建议等待毫秒数；{@code null} 表示上游未给或无法解析。
+     * 仅记录时长，不保存原始报文 / 请求头 / 密钥，避免泄露。
+     */
+    private final Long retryAfterMs;
+
     public AiException(int status, String message) {
-        this(status, message, null);
+        this(status, message, null, null);
     }
 
     public AiException(int status, String message, String code) {
+        this(status, message, code, null);
+    }
+
+    public AiException(int status, String message, String code, Long retryAfterMs) {
         super(message);
         this.status = status;
         this.code = code;
+        this.retryAfterMs = retryAfterMs;
     }
 
     public int getStatus() {
@@ -43,5 +57,9 @@ public class AiException extends RuntimeException {
 
     public String getCode() {
         return code;
+    }
+
+    public Long getRetryAfterMs() {
+        return retryAfterMs;
     }
 }

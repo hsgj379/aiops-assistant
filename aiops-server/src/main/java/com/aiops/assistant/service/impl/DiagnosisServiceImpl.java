@@ -13,6 +13,7 @@ import com.aiops.assistant.event.AlertFiringEvent;
 import com.aiops.assistant.repository.AlertRepository;
 import com.aiops.assistant.repository.DiagnosisResultRepository;
 import com.aiops.assistant.service.AiService;
+import com.aiops.assistant.service.AlertService;
 import com.aiops.assistant.service.DiagnosisService;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -70,6 +71,7 @@ public class DiagnosisServiceImpl implements DiagnosisService {
     private final DiagnosisProperties props;
     private final TransactionTemplate txTemplate;
     private final Executor diagnosisExecutor;
+    private final AlertService alertService;
 
     public DiagnosisServiceImpl(DiagnosisResultRepository diagnosisResultRepository,
                                 AlertRepository alertRepository,
@@ -77,7 +79,8 @@ public class DiagnosisServiceImpl implements DiagnosisService {
                                 ObjectMapper objectMapper,
                                 DiagnosisProperties props,
                                 TransactionTemplate txTemplate,
-                                Executor diagnosisExecutor) {
+                                Executor diagnosisExecutor,
+                                AlertService alertService) {
         this.diagnosisResultRepository = diagnosisResultRepository;
         this.alertRepository = alertRepository;
         this.aiService = aiService;
@@ -85,6 +88,7 @@ public class DiagnosisServiceImpl implements DiagnosisService {
         this.props = props;
         this.txTemplate = txTemplate;
         this.diagnosisExecutor = diagnosisExecutor;
+        this.alertService = alertService;
     }
 
     // =================================================================
@@ -120,6 +124,10 @@ public class DiagnosisServiceImpl implements DiagnosisService {
     @Override
     @Transactional
     public DiagnosisResultResponse manualDiagnose(Long alertId, Long userId) {
+        // 归属校验必须在 Service 层完成：不能依赖 Controller 传参，也不能相信前端自报的 userId。
+        // 系统告警（creator_id = NULL）对所有登录用户可诊断；私有告警只有创建者可诊断。
+        alertService.assertAccessible(alertId, userId);
+
         Alert alert = alertRepository.findById(alertId)
                 .orElseThrow(() -> new NotFoundException("告警不存在"));
 
@@ -220,9 +228,10 @@ public class DiagnosisServiceImpl implements DiagnosisService {
         }
 
         AiDiagnoseRequest request = buildRequest(alert);
+        Long knowledgeSubject = resolveKnowledgeSubject(snapshot, alert);
         long start = System.currentTimeMillis();
         try {
-            AiDiagnoseResponse response = aiService.diagnose(request, null);
+            AiDiagnoseResponse response = aiService.diagnose(request, knowledgeSubject);
             long elapsed = System.currentTimeMillis() - start;
             finishWithSuccess(diagnosisId, token, response, (int) elapsed);
         } catch (Exception ex) {
@@ -267,11 +276,14 @@ public class DiagnosisServiceImpl implements DiagnosisService {
         int attemptValue = attempts == null ? 1 : Math.max(1, attempts);
         String message = ex.getMessage() == null ? ex.getClass().getSimpleName() : ex.getMessage();
         String errorCode = ex.getClass().getSimpleName();
+        // 429 携带的 Retry-After：可重试路径下作为退避下限，不得早于上游建议时间
+        Long retryAfterMs = ex instanceof AiException ? ((AiException) ex).getRetryAfterMs() : null;
 
         Integer updated = txTemplate.execute(status -> {
             LocalDateTime now = LocalDateTime.now();
             if (retryable) {
-                long backoffMs = DiagnosisBackoff.compute(props.getRetryBackoffBaseMs(), attemptValue);
+                long backoffMs = DiagnosisBackoff.computeWithJitter(
+                        props.getRetryBackoffBaseMs(), attemptValue, retryAfterMs);
                 LocalDateTime nextRetryAt = now.plusNanos(backoffMs * 1_000_000L);
                 int retryRows = diagnosisResultRepository.completeFailureRetry(
                         id, token, nextRetryAt, message, errorCode, now);
@@ -356,6 +368,27 @@ public class DiagnosisServiceImpl implements DiagnosisService {
         } else {
             executeDiagnosisAsync(diagnosisId);
         }
+    }
+
+    /**
+     * 解析本次诊断检索知识库的主体（用于 RAG 授权范围）。
+     *
+     * <ul>
+     *   <li>MANUAL：用触发手动诊断的用户（诊断记录 creatorId）。</li>
+     *   <li>AUTO：优先用告警归属 creatorId；告警也无归属时，用可配置默认主体
+     *       （{@code aiops.diagnosis.knowledge-subject-user-id}）；两者都为空则返回 null，
+     *       自动诊断只检索公共库。</li>
+     * </ul>
+     * 主体仅用于检索范围判定，不改变告警 / 诊断记录的归属字段。
+     */
+    private Long resolveKnowledgeSubject(DiagnosisResult snapshot, Alert alert) {
+        if ("MANUAL".equals(snapshot.getSource())) {
+            return snapshot.getCreatorId();
+        }
+        if (alert.getCreatorId() != null) {
+            return alert.getCreatorId();
+        }
+        return props.getKnowledgeSubjectUserId();
     }
 
     private AiDiagnoseRequest buildRequest(Alert alert) {

@@ -25,9 +25,9 @@ import java.util.List;
 /**
  * 知识库 CRUD 实现。
  *
- * 授权模型：knowledge_bases.is_public 在现有 DDL 中没有 COMMENT，语义未定义，
- * 因此本阶段按“私有知识库”实现——只有 creator 本人可查询、修改、删除；
- * 创建时显式写入 is_public=0，避免沿用数据库默认值 1 造成语义歧义。
+ * 授权模型：knowledge_bases.is_public=1 为公共库，任何已登录用户可检索；
+ * is_public=0 为私有库，仅 creator 本人可检索、修改、删除。
+ * 发布为公共库是「公共库」的唯一合法来源：归属由服务端写入，客户端无法指定 creatorId。
  *
  * 越权与不存在统一抛出 {@link NotFoundException}（对外均 404），避免通过 ID 探测他人资源。
  *
@@ -39,6 +39,7 @@ public class KnowledgeBaseServiceImpl implements KnowledgeBaseService {
 
     private static final String NOT_FOUND_MESSAGE = "知识库不存在或无权限访问";
     private static final byte PRIVATE = 0;
+    private static final byte PUBLIC = 1;
     private static final String DEFAULT_CONTENT_TYPE = "MARKDOWN";
 
     private final KnowledgeBaseRepository knowledgeBaseRepository;
@@ -61,9 +62,10 @@ public class KnowledgeBaseServiceImpl implements KnowledgeBaseService {
         entity.setContentType(DEFAULT_CONTENT_TYPE);
         entity.setSource(trimToNull(request.getSource()));
         entity.setSourceUrl(trimToNull(request.getSourceUrl()));
-        // 归属与可见性只能由服务端决定，客户端无法传入
+        // 归属与可见性只能由服务端决定，客户端无法传入 creatorId；
+        // 仅当请求显式要求 public 时发布为公共库，缺省保持私有。
         entity.setCreatorId(userId);
-        entity.setIsPublic(PRIVATE);
+        entity.setIsPublic(Boolean.TRUE.equals(request.getIsPublic()) ? PUBLIC : PRIVATE);
         entity.setViewCount(0);
 
         KnowledgeBase saved = knowledgeBaseRepository.saveAndFlush(entity);
@@ -101,7 +103,10 @@ public class KnowledgeBaseServiceImpl implements KnowledgeBaseService {
         entity.setContent(MarkdownSanitizer.sanitize(request.getContent()));
         entity.setSource(trimToNull(request.getSource()));
         entity.setSourceUrl(trimToNull(request.getSourceUrl()));
-        // 不触碰 creatorId / isPublic / viewCount
+        // 可见性可选变更：null 保持现状；非 null 时仅 owner 本人可改（归属已由 requireOwnedForUpdate 校验）
+        if (request.getIsPublic() != null) {
+            entity.setIsPublic(Boolean.TRUE.equals(request.getIsPublic()) ? PUBLIC : PRIVATE);
+        }
         knowledgeIndexService.onDocumentSaved(entity);
 
         return toDetail(knowledgeBaseRepository.saveAndFlush(entity));

@@ -235,8 +235,8 @@ public interface DiagnosisResultRepository extends JpaRepository<DiagnosisResult
      */
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query(value = "INSERT INTO diagnosis_results " +
-                   "(alert_id, creator_id, source, status, attempts, max_attempts) " +
-                   "VALUES (:alertId, :creatorId, :source, 'PENDING', 0, :maxAttempts) " +
+                   "(alert_id, creator_id, source, status, attempts, max_attempts, rag_hit) " +
+                   "VALUES (:alertId, :creatorId, :source, 'PENDING', 0, :maxAttempts, 0) " +
                    "ON DUPLICATE KEY UPDATE id = id",
            nativeQuery = true)
     int insertPendingIfAbsent(@Param("alertId") Long alertId,

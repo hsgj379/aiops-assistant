@@ -5,7 +5,7 @@ import javax.validation.constraints.Size;
 
 /**
  * 创建知识库请求。
- * 不接受 creatorId / userId / isPublic 等服务端或授权字段，避免越权与语义歧义。
+ * 归属字段 creatorId 由服务端写入；isPublic 为可选可见性字段，缺省私有，发布归属由服务端校验。
  */
 public class KnowledgeCreateRequest {
 
@@ -29,6 +29,12 @@ public class KnowledgeCreateRequest {
     @Size(max = 512, message = "来源链接长度不能超过 512 个字符")
     private String sourceUrl;
 
+    /**
+     * 可选：是否发布为公共知识库。缺省（null / false）= 私有，仅创建者可检索；
+     * true = 公共库，任何已登录用户可检索。归属由服务端写入，客户端无法指定 creatorId。
+     */
+    private Boolean isPublic;
+
     public String getTitle() { return title; }
     public void setTitle(String title) { this.title = title; }
     public String getDescription() { return description; }
@@ -41,4 +47,6 @@ public class KnowledgeCreateRequest {
     public void setSource(String source) { this.source = source; }
     public String getSourceUrl() { return sourceUrl; }
     public void setSourceUrl(String sourceUrl) { this.sourceUrl = sourceUrl; }
+    public Boolean getIsPublic() { return isPublic; }
+    public void setIsPublic(Boolean isPublic) { this.isPublic = isPublic; }
 }

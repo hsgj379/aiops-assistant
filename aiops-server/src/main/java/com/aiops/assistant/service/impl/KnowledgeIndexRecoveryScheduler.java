@@ -15,6 +15,14 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
+/**
+ * 索引任务恢复调度：把"到期未执行"的 PENDING 任务与"超时未收尾"的 RUNNING 任务重新排队。
+ *
+ * <p>超时恢复采用<b>条件更新</b>（{@link KnowledgeIndexTaskRepository#requeueStaleRunning}）：
+ * 只有任务此刻仍然处于 RUNNING、且最后更新时间早于超时阈值时才退回 PENDING；
+ * 若 Worker 已经把任务写成 SUCCESS / FAILED / CANCELLED，则影响 0 行、本轮不做任何恢复。
+ * 这样既不会把终态"复活"，也不会覆盖并发写入的终态。
+ */
 @Component
 public class KnowledgeIndexRecoveryScheduler {
 
@@ -40,9 +48,11 @@ public class KnowledgeIndexRecoveryScheduler {
     @Scheduled(fixedDelayString = "${aiops.rag.recovery-scan-ms:5000}")
     public void recover() {
         final List<Long> taskIds = new ArrayList<Long>();
+        final LocalDateTime now = LocalDateTime.now();
+        final LocalDateTime staleDeadline = now.minusNanos(
+                Math.max(0L, ragProperties.getRecoveryStaleMs()) * 1000000L);
         try {
             transactionTemplate.executeWithoutResult(status -> {
-                LocalDateTime now = LocalDateTime.now();
                 Set<Long> ids = new LinkedHashSet<Long>();
                 List<KnowledgeIndexTask> pending = taskRepository
                         .findTop20ByStatusAndNextRetryAtLessThanEqualOrderByIdAsc(PENDING, now);
@@ -50,16 +60,19 @@ public class KnowledgeIndexRecoveryScheduler {
                     ids.add(task.getId());
                 }
 
-                LocalDateTime staleDeadline = now.minusNanos(
-                        Math.max(0L, ragProperties.getRecoveryStaleMs()) * 1000000L);
                 List<KnowledgeIndexTask> stale = taskRepository
                         .findTop20ByStatusAndUpdatedAtBeforeOrderByIdAsc(RUNNING, staleDeadline);
                 for (KnowledgeIndexTask task : stale) {
-                    task.setStatus(PENDING);
-                    task.setNextRetryAt(now);
-                    task.setEndedAt(null);
-                    taskRepository.save(task);
-                    ids.add(task.getId());
+                    Long id = task.getId();
+                    if (id == null) {
+                        continue;
+                    }
+                    if (taskRepository.requeueStaleRunning(id, now, staleDeadline) == 1) {
+                        ids.add(id);
+                    } else {
+                        // 状态已变化（已完成 / 已失败 / 被取消），本次不恢复，更不覆盖终态
+                        log.debug("索引任务已不在 RUNNING 超时态，跳过恢复: taskId={}", id);
+                    }
                 }
                 taskIds.addAll(ids);
             });
