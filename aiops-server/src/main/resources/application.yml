@@ -53,12 +53,17 @@ spring:
         concurrency: 2
         max-concurrency: 8
 
-# Actuator：仅暴露 health / info，不公开 env、metrics 等可能泄露环境信息与密钥的端点
+# Actuator：仅暴露 health / info / prometheus 抓取端点，不公开 env、metrics 等可能泄露环境信息与密钥的端点
 management:
+  metrics:
+    export:
+      prometheus:
+        # Spring Boot 测试上下文默认关闭指标导出；仅配置 exposure.include 不足以创建注册表
+        enabled: true
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,prometheus
       base-path: /actuator
   endpoint:
     health:

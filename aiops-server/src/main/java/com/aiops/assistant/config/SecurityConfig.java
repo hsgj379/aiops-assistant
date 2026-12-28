@@ -148,7 +148,7 @@ public class SecurityConfig {
                 .authorizeRequests()
                     .antMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                     .antMatchers("/api/auth/register", "/api/auth/login", "/api/health", "/api/webhook/**").permitAll()
-                    .antMatchers("/actuator/health", "/actuator/info").permitAll()
+                    .antMatchers("/actuator/health", "/actuator/info", "/actuator/prometheus").permitAll()
                     .anyRequest().authenticated()
                     .and()
                 .exceptionHandling()

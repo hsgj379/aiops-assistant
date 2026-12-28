@@ -212,6 +212,19 @@ class UpgradeAcceptanceMySqlIT {
         assertEquals(LOCAL_ORIGIN, response.first("access-control-allow-origin"));
     }
 
+    @Test
+    void prometheusEndpointReturnsRealScrapeWithoutToken() throws Exception {
+        Resp response = http("GET", "/actuator/prometheus", null, null);
+
+        assertEquals(200, response.status, response.body);
+        assertNotNull(response.first("content-type"));
+        assertTrue(response.first("content-type").startsWith("text/plain"),
+                "Prometheus 抓取端点必须返回文本 exposition 格式");
+        assertTrue(response.body.contains("# HELP"), "抓取响应缺少 HELP 段");
+        assertTrue(response.body.contains("# TYPE"), "抓取响应缺少 TYPE 段");
+        assertTrue(response.body.contains("jvm_memory_used_bytes"), "抓取响应缺少 JVM 内存指标");
+    }
+
     // =================================================================
     // 2. manualDiagnose 归属校验（真实 HTTP + 真实 JWT + 真实 DB）
     // =================================================================
