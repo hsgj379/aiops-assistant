@@ -2,7 +2,7 @@
 
 **AI 故障诊断平台 · 个人独立开发项目**
 
-[![CI](https://github.com/hsgj379/aiops-assistant/actions/workflows/ci.yml/badge.svg)](https://github.com/hsgj379/aiops-assistant/actions/workflows/ci.yml)
+[![CI](https://github.com/hsgj379/aiops-assistant/actions/workflows/ci.yml/badge.svg?branch=feature%2Faiops-reliability-upgrade)](https://github.com/hsgj379/aiops-assistant/actions/workflows/ci.yml)
 [![Docker](https://github.com/hsgj379/aiops-assistant/actions/workflows/docker.yml/badge.svg)](https://github.com/hsgj379/aiops-assistant/actions/workflows/docker.yml)
 [![Compose Smoke](https://github.com/hsgj379/aiops-assistant/actions/workflows/compose-smoke.yml/badge.svg)](https://github.com/hsgj379/aiops-assistant/actions/workflows/compose-smoke.yml)
 ![Java](https://img.shields.io/badge/Java-8-blue)
@@ -13,6 +13,18 @@
 > 把散落的运维文档变成可检索的私有向量知识库，结合现场告警与日志，用大模型输出**带来源引用的问答**与**结构化故障诊断**。
 
 ![工作台](docs/images/02-demo-dashboard.jpg)
+
+**30 秒核验**（数字均为真实执行结果，可直接点开日志核对）
+
+| 证据 | 实测结果 | 复核入口 |
+|---|---|---|
+| CI（GitHub Actions） | 四个 job 全绿：后端单测 / 真实 MySQL 集成 + 覆盖率门禁 / 前端 / MCP | [Actions run](https://github.com/hsgj379/aiops-assistant/actions/runs/52219053949) |
+| 后端测试 | **211 / 211**（183 单元 + 28 集成，真实 MySQL 8 + Qdrant） | [backend-mvn-verify-2026-12-28.log](docs/project-delivery/evidence/backend-mvn-verify-2026-12-28.log) |
+| 覆盖率门禁 | 行 **74.5%**（3165/4247）/ 分支 **62.6%**（892/1426），门禁 60% / 45% | 同上日志尾部的 JaCoCo check 输出 |
+| 前端 / MCP | **27 / 27**（Vitest）· **32 / 32**（pytest） | [frontend](docs/project-delivery/evidence/frontend-vitest-2026-12-28.log) · [mcp](docs/project-delivery/evidence/mcp-pytest-2026-12-28.log) |
+| 端到端 | **32 条断言 0 失败**：真实模型诊断、越权 404、验签幂等、对账自愈 | [e2e-20261224-104658.log](docs/project-delivery/evidence/e2e-20261224-104658.log) |
+
+**5 分钟怎么读**：① 下面「三个看点」看做了什么 → ②「系统架构概览」看怎么串起来 → ③「测试与持续集成」看怎么验证 → ④ 想深挖直接进 [docs/project-delivery/](docs/project-delivery/README.md)（11 份交付文档 + 13 张真实截图）。讲解口径与高频追问见 [docs/interview-pitch.md](docs/interview-pitch.md)。
 
 ## 三个看点
 
@@ -325,6 +337,7 @@ mvn -B -ntp clean verify
 | [docs/deployment.md](docs/deployment.md) | 完整安装、环境变量、Profile 切换、端口与安全说明 |
 | [docs/api.md](docs/api.md) | 接口清单与请求 / 响应示例 |
 | [docs/database-review.md](docs/database-review.md) | 数据库设计审查 |
+| [docs/interview-pitch.md](docs/interview-pitch.md) | 项目讲解口径：1 / 3 / 5 分钟版本、高频追问应答、演示路线与禁忌 |
 
 ## 当前范围与已知限制
 
