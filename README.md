@@ -10,7 +10,7 @@
 ![Vue](https://img.shields.io/badge/Vue-3-42B883)
 ![License](https://img.shields.io/badge/License-MIT-green)
 
-> 把散落的运维文档变成可检索的私有向量知识库，结合现场告警与日志，用大模型输出**带来源引用的问答**与**结构化故障诊断**。
+> 把散落的运维文档做成能检索的私有知识库，再结合告警现场让大模型给出带来源的问答和结构化诊断。
 
 ![工作台](docs/images/02-demo-dashboard.jpg)
 
@@ -24,25 +24,36 @@
 | 前端 / MCP | **27 / 27**（Vitest）· **32 / 32**（pytest） | [frontend](docs/project-delivery/evidence/frontend-vitest-2026-12-28.log) · [mcp](docs/project-delivery/evidence/mcp-pytest-2026-12-28.log) |
 | 端到端 | **32 条断言 0 失败**：真实模型诊断、越权 404、验签幂等、对账自愈 | [e2e-20261224-104658.log](docs/project-delivery/evidence/e2e-20261224-104658.log) |
 
-**5 分钟怎么读**：① 下面「三个看点」看做了什么 → ②「系统架构概览」看怎么串起来 → ③「测试与持续集成」看怎么验证 → ④ 想深挖直接进 [docs/project-delivery/](docs/project-delivery/README.md)（11 份交付文档 + 13 张真实截图）。讲解口径与高频追问见 [docs/interview-pitch.md](docs/interview-pitch.md)。
+**5 分钟怎么读**：① 下面「几个我在意的点」看做了什么 → ②「系统架构概览」看怎么串起来 → ③「测试与持续集成」看怎么验证 → ④ 想深挖直接进 [docs/project-delivery/](docs/project-delivery/README.md)（11 份交付文档 + 13 张真实截图）。讲解口径与高频追问见 [docs/interview-pitch.md](docs/interview-pitch.md)。
 
-## 三个看点
+## 几个我自己比较在意的点
 
-1. **RAG 不是调个接口就完**：Markdown 分块 → 百炼 Embedding → Qdrant 检索，检索侧做相似度阈值 + revision 一致性 + MySQL 回查三重过滤，`sources` 只含真正进入上下文的片段，外部依赖故障时降级为普通问答而不是编造引用。
-2. **可靠性是主线**：索引用自增任务 ID 作 revision，新版本全部分块入库后才原子切换，更新期间旧版本持续可检索；失败分类落库 + 重试 + 补偿扫描，重启后自动恢复中断任务。
-3. **能接进真实运维流程**：Alertmanager Webhook（HMAC 验签）→ 告警按服务/时间窗聚合成 Incident → AI 自动诊断，同时用 Python MCP Server 把 6 个只读能力暴露给任意 MCP 客户端。
+**引用必须是真的。** 检索侧做了三重过滤：相似度阈值、revision 一致性、MySQL 回查，`sources` 里只放真正进了上下文的片段。外部依赖挂了就降级成普通问答，宁可说没查到资料，也不编引用。
 
-> **范围说明**：本项目是个人技术实践，本地全链路真实跑通（真实 MySQL 8 / Qdrant / 阿里云百炼），**未部署生产、未对外提供服务**；Redis、RabbitMQ 仅在可选 Compose 编排与 yml 配置中预留，后端 starter 已移除，业务代码 0 引用。完整边界见文末「当前范围与已知限制」。
+**重建索引不能打断检索。** 每次重建生成新的 revision，等所有分块都写成功了才切过去，切换期间旧版本照样能搜；中间失败的分类落库重试，进程重启后由补偿扫描把中断的任务捡回来。
 
-## 项目简介
+**告警事件会丢，状态得能自愈。** 告警和 Incident 的状态可能对不上，比如告警还在 FIRING，但它绑的 Incident 已经被关掉了。加了个定时对账，发现这种不一致就把 Incident 重新打开，不用等上游重投事件。
 
-运维排障高度依赖个人经验，团队文档散落、难以复用，而通用大模型缺少私有上下文与可追溯证据。本项目把「私有知识」与「大模型推理」串成一条可追溯的链路：
+**能被别的工具调用。** 写了个 Python 的 MCP Server，把知识检索、诊断、告警和 Incident 查询这几个只读能力包成 6 个 Tool，任意 MCP 客户端都能接。
 
-- 将 Markdown 运维文档**分块 → Embedding → 写入向量库（Qdrant）**，沉淀为**按用户隔离的私有知识库**；
-- 用户提问或提交故障现场时，先用问题做**向量检索**召回相关片段，再连同现场数据一起交给大模型，返回**带来源引用**的回答或**结构化诊断**；
-- 全链路 JWT 认证、知识库归属隔离、Prompt 注入防护，在多用户场景下限制数据越权访问。
+> 范围说明：个人项目，本地全链路真实跑通（真实 MySQL 8 / Qdrant / 阿里云百炼），没部署生产、没对外提供服务；Redis、RabbitMQ 只在可选 Compose 编排和 yml 里留了位置，pom 的 starter 已经删掉，业务代码 0 引用。详细边界见文末「当前范围与已知限制」。
 
-> 技术栈：Spring Boot 2.7.18（Java 8）+ MySQL 8 + Qdrant + 阿里云百炼（qwen4-max / text-embedding-v4）；前端 Vue 3 + Vite + TypeScript + Element Plus。
+## 为什么做这个
+
+我手上有一堆运维排查笔记，散在几个 Markdown 文件里，线上出事还是靠翻聊天记录找人问。同时我在学 RAG，想找个不是「文档问答 demo」的场景练手。
+
+告警诊断刚好合适：它同时要用到私有知识（排查手册）、现场数据（告警详情）和模型推理（给结论），而且做错了有明确后果——诊断结论会误导人。所以我把它当成一个有正确性要求的系统在写，不是把接口跑通就算完。
+
+现在这个仓库是完整的实现：知识入库、检索、问答、告警接入、事件聚合、自动诊断，配了测试和 CI。
+
+## 它怎么跑通一条链路
+
+- **入库**：Markdown 分块 → 百炼 Embedding（text-embedding-v4，1024 维）→ 写进 Qdrant，按用户隔离
+- **问答**：问题先做向量检索召回片段 → 连同片段交给 qwen4-max → 返回答案和真实来源；召回不到就降级
+- **诊断**：Alertmanager Webhook 验签进来 → 按服务和时间窗聚合成 Incident → 自动跑一次结构化诊断 → 结论落到告警详情
+- **对外**：Python MCP Server 用 HTTP 调后端，暴露 6 个只读 Tool
+
+> 技术栈：Spring Boot 2.7.18（Java 8）+ MySQL 8 + Qdrant + 阿里云百炼；前端 Vue 3 + Vite + TypeScript + Element Plus。
 
 ## 核心功能
 
@@ -87,7 +98,7 @@
 
 完整架构图（系统总体架构、RAG 索引流程、RAG 检索与 AI 诊断流程）见 [docs/architecture.md](docs/architecture.md)。
 
-## 核心技术亮点
+## 几个实现细节
 
 - **可靠索引**：Markdown 保存与索引任务同事务落库，事务提交后才异步分块 / Embedding / 写 Qdrant（外部调用始终在数据库事务之外）；失败按 `maxAttempts` 重试，服务重启后由补偿扫描恢复中断任务。
 - **检索一致性**：通过 `activeRevision` 原子切换新旧版本——新版本全部写入成功才对外可见，更新过程中旧版本持续可检索；旧版本清理只处理严格更旧的 revision。
@@ -337,6 +348,7 @@ mvn -B -ntp clean verify
 | [docs/deployment.md](docs/deployment.md) | 完整安装、环境变量、Profile 切换、端口与安全说明 |
 | [docs/api.md](docs/api.md) | 接口清单与请求 / 响应示例 |
 | [docs/database-review.md](docs/database-review.md) | 数据库设计审查 |
+| [docs/作品集-苏.md](docs/作品集-苏.md) | 开发踩坑记录：每个 bug 的现象、根因、改法和教训 |
 | [docs/interview-pitch.md](docs/interview-pitch.md) | 项目讲解口径：1 / 3 / 5 分钟版本、高频追问应答、演示路线与禁忌 |
 
 ## 当前范围与已知限制
