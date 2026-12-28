@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/aiops-reliability-upgrade]
   pull_request:
     branches: [main]
   # 便于在不改代码的情况下手动触发一次全量流水线验证
