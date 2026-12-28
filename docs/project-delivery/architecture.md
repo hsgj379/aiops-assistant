@@ -32,7 +32,7 @@
                     └──────────────────┘
 ```
 
-**没有接入的组件**：Redis、RabbitMQ。`aiops-server/src` 内 `RedisTemplate / RabbitTemplate / @RabbitListener` 实测 0 引用，故只在 Compose 里作为可选编排保留，业务与测试均不依赖（原因见 `deployment.md`）。
+**没有接入的组件**：Redis、RabbitMQ。`aiops-server/src` 内 `RedisTemplate / RabbitTemplate / @RabbitListener` 实测 0 引用；pom starter 已移除，`application*.yml` 连接段与 `docker-compose.optional.yml` 仅作可选预留，业务与测试均不依赖（原因见 `deployment.md`）。
 
 ## 2. 分层职责与文件映射
 
@@ -134,5 +134,5 @@ docker-compose.full.yml（一条命令拉起）
   qdrant:v1.12.4（命名卷持久化）
   backend（aiops-server/Dockerfile，profile=docker，依赖 mysql/qdrant healthy）
   web（aiops-web/Dockerfile，Vite build + Nginx，依赖 backend healthy，宿主 8081）
-docker-compose.yml（仅中间件，Redis/RabbitMQ/Qdrant，可选 profiles）
+docker-compose.yml（仅中间件 Qdrant）；Redis/RabbitMQ 见 docker-compose.optional.yml（可选预留，默认不加载）
 ```

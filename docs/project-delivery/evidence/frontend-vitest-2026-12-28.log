@@ -1,0 +1,25 @@
+
+> aiops-web@1.0.0 test:run
+> vitest run
+
+
+[1m[7m[36m RUN [39m[27m[22m [36mv2.1.9 [39m[90mG:/projects/code/aiops-assistant/aiops-web[39m
+
+ [32m✓[39m src/stores/auth.test.ts [2m([22m[2m5 tests[22m[2m)[22m[90m 27[2mms[22m[39m
+ [32m✓[39m src/components/common/IndexStatusTag.test.ts [2m([22m[2m4 tests[22m[2m)[22m[90m 111[2mms[22m[39m
+ [32m✓[39m src/components/common/MarkdownPreview.test.ts [2m([22m[2m4 tests[22m[2m)[22m[90m 132[2mms[22m[39m
+ [32m✓[39m src/api/request.test.ts [2m([22m[2m4 tests[22m[2m)[22m[90m 90[2mms[22m[39m
+ [32m✓[39m src/views/ai/AiChatView.test.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 413[2mms[22m[39m
+   [33m[2m✓[22m[39m AiChatView 发送链路[2m > [22m点击发送按钮会用输入框内容发起真实 chat 请求 [33m301[2mms[22m[39m
+ [32m✓[39m src/components/knowledge/KnowledgeFormDialog.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 582[2mms[22m[39m
+   [33m[2m✓[22m[39m KnowledgeFormDialog[2m > [22m标题/正文为空时提交被拦截，不调用创建/更新接口，也不回传保存结果 [33m338[2mms[22m[39m
+ [32m✓[39m src/views/knowledge/KnowledgeListView.test.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 779[2mms[22m[39m
+   [33m[2m✓[22m[39m KnowledgeListView 列表交互[2m > [22m首屏加载成功且无数据：展示空态，不出现错误条 [33m509[2mms[22m[39m
+ [32m✓[39m src/views/ai/DiagnoseView.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 848[2mms[22m[39m
+   [33m[2m✓[22m[39m DiagnoseView 诊断结果渲染[2m > [22m结构化诊断结果：摘要/级别/原因/证据/步骤/建议/引用来源全部真实渲染 [33m558[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m8 passed[39m[22m[90m (8)[39m
+[2m      Tests [22m [1m[32m27 passed[39m[22m[90m (27)[39m
+[2m   Start at [22m 11:30:01
+[2m   Duration [22m 14.63s[2m (transform 2.36s, setup 30.57s, collect 7.19s, tests 2.98s, environment 64.57s, prepare 3.52s)[22m
+

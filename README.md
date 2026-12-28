@@ -20,7 +20,7 @@
 2. **可靠性是主线**：索引用自增任务 ID 作 revision，新版本全部分块入库后才原子切换，更新期间旧版本持续可检索；失败分类落库 + 重试 + 补偿扫描，重启后自动恢复中断任务。
 3. **能接进真实运维流程**：Alertmanager Webhook（HMAC 验签）→ 告警按服务/时间窗聚合成 Incident → AI 自动诊断，同时用 Python MCP Server 把 6 个只读能力暴露给任意 MCP 客户端。
 
-> **范围说明**：本项目是个人技术实践，本地全链路真实跑通（真实 MySQL 8 / Qdrant / 阿里云百炼），**未部署生产、未对外提供服务**；Redis、RabbitMQ 仅完成 Compose 编排，业务代码尚未接入。完整边界见文末「当前范围与已知限制」。
+> **范围说明**：本项目是个人技术实践，本地全链路真实跑通（真实 MySQL 8 / Qdrant / 阿里云百炼），**未部署生产、未对外提供服务**；Redis、RabbitMQ 仅在可选 Compose 编排与 yml 配置中预留，后端 starter 已移除，业务代码 0 引用。完整边界见文末「当前范围与已知限制」。
 
 ## 项目简介
 
@@ -51,13 +51,13 @@
 
 | 组件 | 版本 | 说明 |
 |---|---|---|
-| 后端 | Spring Boot 2.7.18 | Java 8，JPA（`ddl-auto=validate`）+ Actuator |
+| 后端 | Spring Boot 2.7.18 | Java 8，JPA（`ddl-auto=validate`）+ Actuator（health/info/prometheus 端点，Micrometer Prometheus 注册表） |
 | 数据库 | MySQL 8.0.26 | 全链路 Compose 内置（首启自动建库建表）；本地开发用本机 MySQL 8.0；utf8mb4，13 张表；诊断任务持久化在 `diagnosis_results` |
 | 向量库 | Qdrant 1.12.4 | Docker REST API，`aiops_knowledge_v1`，1024 维 Cosine |
 | LLM | 阿里云百炼 DashScope | Chat + Embedding（qwen4-max / text-embedding-v4），OpenAI 兼容 API |
 | 前端 | Vue 3 + Vite + TypeScript + Element Plus + Pinia + Axios + markdown-it + ECharts | dev 端口 5173，`vue-tsc` 类型检查 + `vite build` 通过 |
 | MCP | Python 3.12+ / mcp 1.12.1 | `aiops-mcp/` 提供 6 个 Tool，通过 HTTP 调用 Spring Boot 后端 |
-| 预留组件 | Redis 7.2 / RabbitMQ 3.13 | Compose 已编排、依赖已引入，业务代码暂未接入（原因见「当前范围」） |
+| 预留组件 | Redis 7.2 / RabbitMQ 3.13 | 仅 `docker-compose.optional.yml` 与 yml 连接段预留，pom starter 已移除；业务代码 0 引用（原因见「当前范围」） |
 
 ## 系统架构概览
 
@@ -120,7 +120,7 @@ aiops-assistant/
 ├── deploy/                # 部署占位目录（暂为空）
 ├── sql/                   # 额外 SQL 脚本占位目录（暂为空）
 ├── docker-data/           # Docker Compose 数据卷（已 gitignore）
-├── docker-compose.yml     # Redis / RabbitMQ / Qdrant（MySQL 不由 Compose 管理）
+├── docker-compose.yml     # Qdrant（MySQL 不由 Compose 管理）；Redis/RabbitMQ 见 docker-compose.optional.yml
 ├── .env.example           # Compose 环境变量示例（无真实密码）
 └── .gitignore
 ```
@@ -166,16 +166,17 @@ Get-Content -Raw .\aiops-server\src\main\resources\sql\schema.sql | mysql -u aio
 **2）启动 Docker 中间件**
 
 ```powershell
-Copy-Item .env.example .env      # 编辑 .env 填写 RABBITMQ_PASSWORD
-docker compose up -d
+Copy-Item .env.example .env
+docker compose up -d            # 默认仅启动 Qdrant
 docker compose ps
 ```
+
+> Redis / RabbitMQ 不在默认编排内；仅在叠加 `docker-compose.optional.yml` 时启动，此时才需要填写 `RABBITMQ_PASSWORD`。
 
 **3）注入应用环境变量**
 
 ```powershell
 $env:MYSQL_PASSWORD   = "<你的MySQL密码>"
-$env:RABBITMQ_PASSWORD = "<你的MQ密码>"
 $bytes = New-Object byte[] 32
 [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
 $env:JWT_SECRET = [Convert]::ToBase64String($bytes)
@@ -250,7 +251,7 @@ docker compose -f docker-compose.full.yml up -d --build
 
 几个刻意的取舍：
 
-- **不含 Redis / RabbitMQ**：代码里没有任何 `RedisTemplate` / `RabbitTemplate` / `@RabbitListener` 调用，编排清单只留真正被引用的组件，避免“起来了但没人用”。
+- **不含 Redis / RabbitMQ**：代码里没有任何 `RedisTemplate` / `RabbitTemplate` / `@RabbitListener` 调用；默认编排只留真正被引用的 Qdrant，Redis/RabbitMQ 仅在 `docker-compose.optional.yml` 可选预留，starter 已从 pom 移除。
 - **只灌 `schema.sql`**：它已经是 13 张表的最终结构；`V4/V5/V6` 是旧库增量升级脚本，全新库重复执行会二次 `ALTER`，因此不挂载。
 - **MySQL 发布到 `127.0.0.1:3307`、Qdrant 不发布端口**：3307 刻意避开本机常见的 3306，方便 IDE / Navicat 直连同一份数据；Qdrant 只在容器网络内可见。要看库：`mysql -h127.0.0.1 -P3307 -uaiops -p aiops_assistant`。
 - **不填 `DASHSCOPE_API_KEY` 也能启动**：AI 相关接口返回 503，其余功能正常；填了才有真实问答与知识入库。
@@ -294,37 +295,26 @@ CRITICAL 级别，15625ms，5 条可能原因 + 9 条证据 + 5 步排查 + 5 �
 
 ## 测试与持续集成
 
-**CI（GitHub Actions，[`.github/workflows/ci.yml`](.github/workflows/ci.yml)）**：每次 push / PR 到 `main` 自动执行三个 job——后端 `mvn -B test`（JDK 8）、前端 `npm ci && npm run build`（Node 20，含 `vue-tsc --noEmit` 类型检查）、MCP `pytest`（Python 3.12）。三者都不依赖外部服务。
+**CI（GitHub Actions，[`.github/workflows/ci.yml`](.github/workflows/ci.yml)）**：push 到 `main` / `feature/aiops-reliability-upgrade`，或向 `main` 提 PR 时自动执行四个 job：后端单元测试（JDK 8）、真实 MySQL 8 集成测试 + JaCoCo 门禁、前端 `npm ci` / 测试 / 构建（Node 20）、MCP `pytest`（Python 3.12）。覆盖率门禁保持 LINE ≥ 60% / BRANCH ≥ 45%。
 
-**单元测试**：`Set-Location aiops-server; mvn test`，JUnit 5 + Mockito，共 **135 个用例**，不连接真实 MySQL、不调用 DashScope、不启动 Spring 容器。
+**后端单元测试**：`Set-Location aiops-server; mvn -B -ntp test`，JUnit 5 + Mockito / WebMvc 切片，共 **183 个用例（27 个测试报告）**，不依赖真实 MySQL、Qdrant 或 DashScope。
 
-**MCP 契约测试**：`Set-Location aiops-mcp; pytest -q`，共 **11 个用例**，校验 6 个 Tool 的注册名、必填参数的 JSON Schema、越界参数收敛（`top_k` / `size`）、后端异常到 `[AIOps Error]` 的映射，以及 HTTP 客户端「只对幂等 GET 自动重试」的重试策略；不访问后端。
-
-**真实 MySQL 8 集成测试**：`DiagnosisReliabilityMySqlIT` 共 **10 个用例**（并发领取、并发创建、事务一致性、fencing、maxAttempts 闭环）。该类命名为 `*IT`，**不在** `mvn test` 与 CI 默认范围内；需要独立 MySQL 8 实例，并通过 `IT_MYSQL_URL` / `IT_MYSQL_USERNAME` / `IT_MYSQL_PASSWORD` 注入连接信息后显式执行：
+**真实 MySQL 8 集成测试**：共 **28 个用例**，其中 `DiagnosisReliabilityMySqlIT` 10 个、`UpgradeAcceptanceMySqlIT` 18 个（含真实 HTTP Prometheus 抓取断言）。这些 `*IT` 由 `mvn verify` / CI 的 failsafe 执行，需要独立 MySQL 8 实例，并通过 `IT_MYSQL_URL` / `IT_MYSQL_USERNAME` / `IT_MYSQL_PASSWORD` 注入连接信息：
 
 ```powershell
 Set-Location aiops-server
-$env:IT_MYSQL_URL = "jdbc:mysql://127.0.0.1:3307/aiops_it?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai"
+$env:IT_MYSQL_URL = "jdbc:mysql://127.0.0.1:33306/aiops_it?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai"
 $env:IT_MYSQL_USERNAME = "it_user"
 $env:IT_MYSQL_PASSWORD = "it_pass"
-mvn -Dtest=DiagnosisReliabilityMySqlIT test
+mvn -B -ntp clean verify
 ```
 
-目标库只需一个**空库**（`@DataJpaTest` + `ddl-auto=create-drop` 自己建表，测完销毁）。用本项目 Compose 自带 MySQL（`127.0.0.1:3307`）时建库建号：
+目标库必须是独立的 `aiops_it` 测试库，集成测试以 `ddl-auto=create-drop` 建表并在结束后销毁，**严禁连接开发库或生产库**。未使用 Testcontainers 的原因（JDK 8 下 Testcontainers 1.19.8 与 Docker 29 API 不兼容）及完整说明见 [docs/deployment.md](docs/deployment.md#9-测试与集成测试)。
 
-```sql
-CREATE DATABASE IF NOT EXISTS aiops_it CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-CREATE USER IF NOT EXISTS 'it_user'@'%' IDENTIFIED WITH mysql_native_password BY 'it_pass';
-GRANT ALL PRIVILEGES ON aiops_it.* TO 'it_user'@'%';
-```
+**2026-12-28 本地实测**：后端 **211/211**（183 单元 + 28 集成）通过；JaCoCo 行覆盖 **74.5%（3165/4247）**、分支覆盖 **62.6%（892/1426）**，门禁通过。前端 **27/27（8 个文件）**且类型检查 / Vite 构建通过；MCP **32/32** 通过。证据见 `docs/project-delivery/evidence/` 的 2026-12-28 日志。
 
-最近一次实测（2026-12-21，本地 Compose MySQL 8.0.26）：**10 个用例全绿，6.8s**。
+**端到端验收**：`docs/project-delivery/testing.md` 留存 2026-12-24 的 **32 条断言**记录；本轮未重跑 E2E，不计入 2026-12-28 新实测结果。
 
-> 集成测试会清空 `diagnosis_results` 与 `alerts`，**严禁**连接开发库或生产库。未使用 Testcontainers 的原因（JDK 8 下 Testcontainers 1.19.8 与 Docker 29 API 不兼容）及完整说明见 [docs/deployment.md](docs/deployment.md#9-测试与集成测试)。
-
-**前端构建**：`Set-Location aiops-web; npm run build`（`vue-tsc --noEmit` 类型检查 + `vite build`）通过。
-
-**端到端验收**：开发阶段进行过接口层与浏览器 UI 层的手工验收，截图见上；**仓库内未留存正式验收记录文件**，具体用例数量与结果以实际运行记录为准，本文不给出未经留存的精确数字。
 
 ## 文档索引
 
@@ -340,7 +330,8 @@ GRANT ALL PRIVILEGES ON aiops_it.* TO 'it_user'@'%';
 
 **未接入的能力**
 
-- **Redis / RabbitMQ 未接入业务**：Compose 已编排、pom 依赖已引入，当前业务逻辑未使用；RAG 索引与 Diagnosis 执行均采用 MySQL 持久化 + 应用内线程池 + 补偿扫描（Diagnosis 不经过 RabbitMQ）。后续接入点：多轮会话缓存、异步诊断队列。
+- **Redis / RabbitMQ 未接入业务**：仅可选 Compose 编排与 yml 连接段预留，pom starter 已移除，当前业务逻辑未使用；RAG 索引与 Diagnosis 执行均采用 MySQL 持久化 + 应用内线程池 + 补偿扫描（Diagnosis 不经过 RabbitMQ）。后续接入点：多轮会话缓存、异步诊断队列。
+- **指标采集仅到抓取端点**：Actuator 暴露匿名放行的 `/actuator/prometheus` 端点，但未部署 Prometheus 服务端，也未配置抓取规则与告警规则。
 - **AI 对话为单轮**：`POST /api/ai/chat` 不保存会话历史、不做多轮上下文，每次请求独立。
 - **索引为单实例异步**：`KnowledgeIndexWorker` 使用本地线程池，未做跨实例分布式调度；跨实例旧 revision 清理依赖单调 revision 边界设计。
 - **未做多节点部署压测**；百炼真实 429 限流与上游超时未主动制造，仅由单元测试覆盖映射逻辑。

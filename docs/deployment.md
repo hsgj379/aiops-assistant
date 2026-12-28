@@ -14,7 +14,7 @@ Set-Location 'G:\projects\code\aiops-assistant'
 - JDK 8、Maven 3.6+
 - Node.js 22（前端已验证）
 - **MySQL 8.0+（推荐 8.0.26）**：应用库不由 Docker Compose 管理
-- Docker Desktop（运行 Redis / RabbitMQ / Qdrant，需 WSL2）
+- Docker Desktop（默认仅运行 Qdrant；Redis / RabbitMQ 为可选叠加，需 WSL2）
 
 > 为什么要求 MySQL 8.0+：`diagnosis_results.active_flag` 使用 `STORED` 生成列，
 > 并以其建立唯一索引 `uk_diagnosis_alert_active(alert_id, active_flag)`。
@@ -157,27 +157,22 @@ mysql -u aiops -p -e "USE aiops_assistant;
 
 > `ddl-auto=validate` 只校验结构，不会自动改表或删表。
 
-## 2. 启动 Docker 中间件（Redis / RabbitMQ / Qdrant）
+## 2. 启动 Docker 中间件（Qdrant；Redis / RabbitMQ 可选）
 
-要求：Docker Desktop 已运行、WSL2 已启用。密码必须通过环境变量提供，仓库内没有默认弱口令。
+要求：Docker Desktop 已运行、WSL2 已启用。默认编排只启动 Qdrant；Redis / RabbitMQ 为可选预留，需叠加 `docker-compose.optional.yml` 并提供 `RABBITMQ_PASSWORD`。
 
 ```powershell
-# 方式 A：使用 .env（推荐，一次性配置）
-Copy-Item .env.example .env      # 然后编辑 .env 填写 RABBITMQ_PASSWORD
+# 默认：仅启动 Qdrant
 docker compose up -d
-
-# 方式 B：当前会话注入
-$env:RABBITMQ_PASSWORD = "<你的MQ密码>"
-docker compose up -d
-
-# 查看状态与日志
 docker compose ps
-docker compose logs -f rabbitmq
+
+# 可选：叠加预留编排启动 Redis / RabbitMQ（需先在 .env 填写 RABBITMQ_PASSWORD）
+docker compose -f docker-compose.yml -f docker-compose.optional.yml up -d redis rabbitmq
 ```
 
-- Redis：`127.0.0.1:6379`，无密码，数据在 `./docker-data/redis`
-- RabbitMQ：`127.0.0.1:5672`（AMQP）、`127.0.0.1:15672`（管理台），用户 `aiops`，数据在 `./docker-data/rabbitmq`
 - Qdrant：`127.0.0.1:6333`（REST，不开放 gRPC），数据在 `./docker-data/qdrant`
+- Redis（可选）：`127.0.0.1:6379`，无密码，数据在 `./docker-data/redis`
+- RabbitMQ（可选）：`127.0.0.1:5672`（AMQP）、`127.0.0.1:15672`（管理台），用户 `aiops`，数据在 `./docker-data/rabbitmq`
 
 ## 3. 配置应用环境变量
 
@@ -230,6 +225,9 @@ curl.exe http://127.0.0.1:8080/api/health
 
 curl.exe http://127.0.0.1:8080/actuator/health
 # 仅返回 {"status":"UP"}，不包含详情与环境信息
+
+curl.exe http://127.0.0.1:8080/actuator/prometheus
+# Prometheus 文本格式指标端点（Micrometer 注册表，匿名放行）；仅暴露 health/info/prometheus，未配置服务端抓取规则
 ```
 
 ## 6. 启动前端
@@ -353,7 +351,7 @@ client_max_body_size 1m;
 
 **当前代码事实：Diagnosis 执行不经过 RabbitMQ。**
 
-- `spring-boot-starter-amqp` 依赖与 Compose 中的 RabbitMQ 服务已存在，但业务代码**未使用**；
+- `spring-boot-starter-amqp` 依赖已从 pom 移除，RabbitMQ 仅在 `docker-compose.optional.yml` 可选预留，业务代码**未使用**；
 - 诊断任务通过 MySQL 持久化 + 应用内异步线程池（`diagnosisExecutor`）+ Scheduler 补偿扫描执行；
 - 事件 `AlertFiringEvent` 仅用于**事务提交后唤醒**，即使事件丢失，DB 中的 `PENDING` 任务也会被 Scheduler 兜底恢复；
 - 因此 RabbitMQ 的可用性**不影响**诊断任务的创建与恢复。
@@ -366,26 +364,23 @@ client_max_body_size 1m;
 
 ```powershell
 Set-Location aiops-server
-mvn test
+mvn -B -ntp test
 ```
 
-- 默认 `mvn test` 执行 **107 个单元测试**（JUnit 5 + Mockito，不连接真实 MySQL / 不调用 DashScope）；
+- 默认 `mvn test` 执行 **183 个单元测试**（27 个测试报告，JUnit 5 + Mockito / WebMvc 切片，不连接真实 MySQL / 不调用 DashScope）；
 - 集成测试类命名为 `*IT`，**不在** Surefire 默认包含规则内，因此不会随 `mvn test` 执行。
 
 ### 9.2 真实 MySQL 集成测试
 
-`src/test/java/com/aiops/assistant/integration/DiagnosisReliabilityMySqlIT.java` 共 **10 个用例**，覆盖：
+当前共 **28 个集成用例**：
 
-- 并发领取（只有一个 Worker 成功）；
-- 并发创建活跃任务（唯一约束）；
-- Alert + Diagnosis 事务提交 / 回滚；
-- 旧 Worker fencing（成功与失败路径均不能覆盖新结果）；
-- `maxAttempts` 闭环（领取、重试、终态失败）。
+- `DiagnosisReliabilityMySqlIT` **10 个**：并发领取、并发创建、事务一致性、fencing、`maxAttempts` 闭环；
+- `UpgradeAcceptanceMySqlIT` **18 个**：CORS、越权防护、Webhook、Incident 幂等与重开，以及匿名 `/actuator/prometheus` 的真实 HTTP 200 / 文本指标抓取。
 
 运行要求：
 
 1. **独立的 MySQL 8 实例**（推荐一次性 Docker 容器 + 独立库，如 `aiops_it`）；
-2. **禁止**连接开发库或生产库：测试会在 `@BeforeEach` 中清空 `diagnosis_results` 与 `alerts`；
+2. **禁止**连接开发库或生产库：测试会重建、清空并销毁测试表；
 3. 测试使用 `ddl-auto=create-drop` 自建表结构，并自行补齐生产库的 `active_flag` 生成列与唯一索引。
 
 ```powershell
@@ -395,16 +390,16 @@ $env:IT_MYSQL_URL      = "jdbc:mysql://127.0.0.1:33306/aiops_it?useSSL=false&all
 $env:IT_MYSQL_USERNAME = "it_user"
 $env:IT_MYSQL_PASSWORD = "it_pass"
 
-# 显式指定测试类执行（Surefire 的 -Dtest 会覆盖默认包含规则）
-mvn -Dtest=DiagnosisReliabilityMySqlIT test
+# failsafe 执行两个 *IT，并同时运行全部单元测试与 JaCoCo 门禁
+mvn -B -ntp clean verify
 ```
 
 也可使用系统属性代替环境变量：
 
 ```powershell
-mvn "-Dit.mysql.url=jdbc:mysql://127.0.0.1:33306/aiops_it?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai" `
-    "-Dit.mysql.username=it_user" "-Dit.mysql.password=it_pass" `
-    "-Dtest=DiagnosisReliabilityMySqlIT" test
+mvn -B -ntp clean verify `
+    "-Dit.mysql.url=jdbc:mysql://127.0.0.1:33306/aiops_it?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai" `
+    "-Dit.mysql.username=it_user" "-Dit.mysql.password=it_pass"
 ```
 
 > 缺少 `it.mysql.url` / `IT_MYSQL_URL` 时，测试会主动抛出
@@ -417,10 +412,10 @@ mvn "-Dit.mysql.url=jdbc:mysql://127.0.0.1:33306/aiops_it?useSSL=false&allowPubl
 
 ## Profile 切换说明
 
-| Profile | 适用场景 | MySQL | Redis / RabbitMQ |
+| Profile | 适用场景 | MySQL | Redis / RabbitMQ（可选预留，业务 0 引用） |
 |---|---|---|---|
-| `local`（默认） | Windows 本机 `mvn spring-boot:run` | `127.0.0.1:3306` | `127.0.0.1:6379` / `127.0.0.1:5672` |
-| `docker` | 后端自身也运行在容器内 | `host.docker.internal:3306`（访问宿主机 MySQL） | `redis:6379` / `rabbitmq:5672`（Compose 服务名） |
+| `local`（默认） | Windows 本机 `mvn spring-boot:run` | `127.0.0.1:3306` | `127.0.0.1:6379` / `127.0.0.1:5672`（yml 占位，未启用） |
+| `docker` | 后端自身也运行在容器内 | `host.docker.internal:3306`（访问宿主机 MySQL） | `redis:6379` / `rabbitmq:5672`（可选 Compose 服务名） |
 
 切换方式：
 
@@ -443,9 +438,9 @@ java -jar target\aiops-server.jar --spring.profiles.active=docker
 |---|---|---|---|
 | aiops-server | 8080 | 所有网卡（未设置 `server.address`，Spring Boot 默认绑定 `0.0.0.0`） | 本机进程 |
 | MySQL | 3306 | 取决于本机安装配置（通常默认 `0.0.0.0`） | **本机安装，非 Compose** |
-| Redis | 6379 | 127.0.0.1 | Compose |
-| RabbitMQ AMQP | 5672 | 127.0.0.1 | Compose |
-| RabbitMQ 管理台 | 15672 | 127.0.0.1 | Compose |
+| Redis | 6379 | 127.0.0.1 | 可选 Compose（`docker-compose.optional.yml`），业务未接入 |
+| RabbitMQ AMQP | 5672 | 127.0.0.1 | 可选 Compose（同上），业务未接入 |
+| RabbitMQ 管理台 | 15672 | 127.0.0.1 | 可选 Compose（同上），业务未接入 |
 | Qdrant REST | 6333 | 127.0.0.1 | Compose |
 
 > **本机开发安全说明**：后端 `8080` 与 MySQL `3306` 默认监听所有网卡。若开发机处于公司内网 / 公共网络，建议仅本机访问或通过系统防火墙限制来源 IP；对外演示或部署时应置于反向代理 / 防火墙之后，并避免把数据库端口暴露到公网。Redis / RabbitMQ / Qdrant 已显式绑定 `127.0.0.1`，默认不可从外部访问。
@@ -460,13 +455,13 @@ java -jar target\aiops-server.jar --spring.profiles.active=docker
 | `MYSQL_DB` | aiops_assistant | aiops_assistant | 数据库名 |
 | `MYSQL_USER` | aiops | aiops | 应用账户 |
 | `MYSQL_PASSWORD` | （空，必填） | （空，必填） | 应用账户密码 |
-| `REDIS_HOST` | 127.0.0.1 | redis | Redis 主机 |
-| `REDIS_PORT` | 6379 | 6379 | Redis 端口 |
-| `REDIS_PASSWORD` | （空） | （空） | Redis 密码，未启用认证时留空 |
-| `RABBITMQ_HOST` | 127.0.0.1 | rabbitmq | RabbitMQ 主机 |
-| `RABBITMQ_PORT` | 5672 | 5672 | AMQP 端口 |
-| `RABBITMQ_USER` | aiops | aiops | RabbitMQ 用户 |
-| `RABBITMQ_PASSWORD` | （空，必填） | （空，必填） | RabbitMQ 密码；Compose 侧同样必填 |
+| `REDIS_HOST` | 127.0.0.1 | redis | Redis 主机；可选预留变量，无业务代码引用 |
+| `REDIS_PORT` | 6379 | 6379 | Redis 端口；可选预留 |
+| `REDIS_PASSWORD` | （空） | （空） | Redis 密码；可选预留，未启用认证时留空 |
+| `RABBITMQ_HOST` | 127.0.0.1 | rabbitmq | RabbitMQ 主机；可选预留变量，无业务代码引用 |
+| `RABBITMQ_PORT` | 5672 | 5672 | AMQP 端口；可选预留 |
+| `RABBITMQ_USER` | aiops | aiops | RabbitMQ 用户；可选预留 |
+| `RABBITMQ_PASSWORD` | （空） | （空） | RabbitMQ 密码；仅叠加 `docker-compose.optional.yml` 时必填 |
 | `JWT_SECRET` | （空，必填） | （空，必填） | JWT HS256 签名密钥，Base64 编码且解码后 ≥32 字节；缺失时启动失败 |
 | `JWT_EXPIRE_HOURS` | 24 | 24 | Token 有效期（小时） |
 | `AI_BASE_URL` | DashScope 兼容端点 | 同左 | Chat 与 Embedding 的 OpenAI 兼容 Base URL |
@@ -504,7 +499,7 @@ Compose 侧变量（写入 `.env` 或当前 shell）：
 
 | 变量 | 说明 |
 |---|---|
-| `RABBITMQ_USER` | RabbitMQ 用户，默认 aiops |
-| `RABBITMQ_PASSWORD` | **必填**，缺失时 `docker compose up` 直接报错 |
+| `RABBITMQ_USER` | RabbitMQ 用户，默认 aiops；仅可选预留编排使用 |
+| `RABBITMQ_PASSWORD` | **仅叠加 `docker-compose.optional.yml` 时必填**，缺失时该可选编排报错；默认路径不读取 |
 
 > 禁止使用 `docker compose down -v` 清理数据；MySQL 数据在本机实例中，与 Compose 无关。

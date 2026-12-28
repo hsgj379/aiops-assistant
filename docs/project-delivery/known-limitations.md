@@ -1,17 +1,17 @@
 # 已知限制与未闭环项（Known Limitations）
 
-- 核查时间：2026-12-24（UTC+8），全部结论来自本机真实代码与真实运行结果，不引用未经复核的旧报告
-- 分支：`feature/aiops-reliability-upgrade` 的当前工作区（已本地提交、未 push，详见 `baseline.md` / `final-acceptance.md`）
+- 核查时间：2026-12-28（UTC+8），当前结论来自本机真实代码、clean 全量测试与 GitHub Actions 运行记录；历史证据均标注日期
+- 分支：`feature/aiops-reliability-upgrade`（代码与文档按语义化 commit 推送；详见 `final-acceptance.md`）
 - 阅读方式：**每条限制都给出「证据位置 + 影响 + 当前处置」**，不写「后续会优化」这类空话
 
 ## 1. 功能边界（有意不做，不是缺陷）
 
 | 项 | 现状 | 证据 | 影响 |
 |---|---|---|---|
-| Redis / RabbitMQ | 未接入，`src` 内 `RedisTemplate / RabbitTemplate / @RabbitListener` 0 引用 | `aiops-server/src` 全文检索；`docker-compose.yml` 仅保留可选 profile | 无缓存/无消息队列，异步靠 Spring 线程池 + 定时任务补偿；单机规模足够，多实例横向扩展时不适用 |
+| Redis / RabbitMQ | 未接入，`src` 内 `RedisTemplate / RabbitTemplate / @RabbitListener` 0 引用 | `aiops-server/src` 全文检索；pom starter 已移除，`application*.yml` 连接段与 `docker-compose.optional.yml` 仅作可选预留 | 无缓存/无消息队列，异步靠 Spring 线程池 + 定时任务补偿；单机规模足够，多实例横向扩展时不适用 |
 | 5 张模板表 | `metrics / logs / tickets / models / tasks` 建表但无业务读写 | `sql/schema.sql`，对应 `entity`/`repository` 无引用 | 不在功能范围内，不宣称已实现 |
 | MCP Tool | 6 个只读 Tool（检索/诊断/告警/事件查询），无写操作 | `aiops-mcp/README.md`、`tools.py#register_tools` | Agent 侧只能读，不能改告警状态；避免 Agent 误操作 |
-| 指标暴露 | 仅 `/actuator/health`、`/actuator/info`，无 Prometheus 端点 | `application.yml` `management.endpoints.web.exposure.include: health,info` | 无法接 Prometheus 告警规则；用 Alertmanager Webhook 作为外部告警入口替代 |
+| 指标采集 | Actuator 暴露 `/actuator/health`、`/actuator/info`、`/actuator/prometheus`（Micrometer 注册表，匿名放行）；未部署 Prometheus 服务端 | `application.yml` `management.endpoints.web.exposure.include: health,info,prometheus`；`SecurityConfig` 放行列表 | 仅有抓取端点，未配置服务端抓取目标与告警规则；外部告警入口仍为 Alertmanager Webhook |
 | 多租户 / SSO | 单库多用户，归属靠 `creator_id`；鉴权只支持账号密码 + JWT | `SecurityConfig`、`AuthController` | 无组织/租户隔离，无 LDAP/OIDC |
 
 ## 2. 已修缺陷的残余风险
@@ -30,7 +30,8 @@
 
 | 项 | 状态 | 原因 |
 |---|---|---|
-| GitHub Actions 远端真实执行 | **未验证** | 本机无 self-hosted runner；仓库禁止 push（用户未授权），只能本地用等价命令跑（`mvn verify` / `npm test` / `pytest` 全部本机实跑通过） |
+| GitHub Actions 远端真实执行 | **已验证**：代码 HEAD `a67e92a` 四 job 全绿；最终文档提交仍会继续触发同一流水线 | https://github.com/hsgj379/aiops-assistant/actions/runs/52218089714 ；本地与远端均执行真实单测、MySQL 集成测试、覆盖率门禁、前端测试/构建与 MCP pytest |
+| Compose Smoke / Docker GHCR 功能分支验证 | **未执行** | 两条 workflow 仍只监听 main/tag；本轮 green 结论仅针对 CI 四 job，不延伸到镜像发布与全栈 Compose 冒烟 |
 | 旧库增量升级（V4/V5/V6） | **不可复现** | 仓库内无旧基线 DDL，无法构造「旧库 → 新库」路径；新库由 `schema.sql` 一次建成（e2e 已实测 13 表） |
 | 多实例并发（多副本） | **未验证** | 单机单实例；`active_flag` 唯一约束、`claim_token` fencing、条件 UPDATE 是按多实例安全设计，但无实测环境 |
 | 长时间稳定性（>1 天） | **未验证** | 本轮观测窗口为数小时；内存/连接泄漏类问题无法在本轮结论中给出 |

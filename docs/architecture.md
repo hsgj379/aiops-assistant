@@ -2,7 +2,7 @@
 
 本文档依据仓库实际代码绘制，描述 AIOps 智能运维助手的系统总体架构、RAG 知识库索引流程、RAG 检索与 AI 诊断流程。
 
-> 说明：Redis / RabbitMQ 已在 `docker-compose.yml` 编排并在 `pom.xml` 引入依赖，但**当前业务代码尚未使用**（无 `RedisTemplate` / `RabbitTemplate` / `@RabbitListener`），图中以虚线「已编排、未接入」标注，不代表已落地的调用关系。
+> 说明：Redis / RabbitMQ 的 starter 已从 `pom.xml` 移除，`application*.yml` 连接段与 `docker-compose.optional.yml` 仅作可选预留；**当前业务代码 0 引用**（无 `RedisTemplate` / `RabbitTemplate` / `@RabbitListener`），图中以虚线「可选预留、未接入」标注，不代表已落地的调用关系。
 
 ---
 
@@ -26,14 +26,14 @@ flowchart LR
     W --> VEC
     W --> LLM
 
-    S -.已编排、业务未接入.-> RDS[("Redis 7")]
-    S -.已编排、业务未接入.-> MQ[("RabbitMQ 3.13")]
+    S -.可选预留、业务未接入.-> RDS[("Redis 7")]
+    S -.可选预留、业务未接入.-> MQ[("RabbitMQ 3.13")]
 ```
 
 **职责划分（依据实际代码）**
 
 - **前端**：`aiops-web`，Vue 3 + Vite + TypeScript + Element Plus + Pinia + Axios；开发环境通过 Vite Proxy 把 `/api` 转发到后端 `8080`，JWT 存于浏览器 `localStorage`，请求头 `Authorization: Bearer <token>`。
-- **网关 / 安全**：`SecurityConfig` + `JwtAuthFilter`，无状态（STATELESS）；`/api/auth/register`、`/api/auth/login`、`/api/health`、`/actuator/health`、`/actuator/info` 与 `OPTIONS` 放行，其余需认证。
+- **网关 / 安全**：`SecurityConfig` + `JwtAuthFilter`，无状态（STATELESS）；`/api/auth/register`、`/api/auth/login`、`/api/health`、`/actuator/health`、`/actuator/info`、`/actuator/prometheus` 与 `OPTIONS` 放行，其余需认证。
 - **Controller**：`AuthController`、`KnowledgeBaseController`、`KnowledgeRagController`、`AiController`、`DashboardController`、`HealthController`、`AlertsController`、`DiagnosesController`、`IncidentsController`、`AlertmanagerWebhookController`。
 - **Service**：`AuthService`、`KnowledgeBaseService`、`KnowledgeIndexService`、`KnowledgeSearchService`、`AiService`、`DashboardService`、`AlertService`、`DiagnosisService`、`IncidentService` 及其实现。
 - **MySQL**：JPA（`ddl-auto=validate`），当前 13 张表；除用户 / 知识库 / 分块 / 索引任务外，还持久化告警、诊断任务与事件聚合数据。
@@ -42,7 +42,7 @@ flowchart LR
 - **异步索引**：`KnowledgeIndexWorker` 使用应用内线程池 + 知识库行级锁串行处理；`KnowledgeIndexRecoveryScheduler` 定时扫描到期 PENDING 与超时 RUNNING 任务进行恢复。
 - **告警 / 诊断**：Alertmanager Webhook 验签接入 → Alert 持久化 → `diagnosis_results` 可靠任务（`claim_token` fencing、`maxAttempts`、Scheduler 超时恢复）；Alert 与诊断任务在同一事务内写入。
 - **MCP**：`aiops-mcp` 是独立 Python 进程，通过 HTTP 调用后端提供的 6 个 Tool；**不参与** Diagnosis 可靠任务执行。
-- **Redis / RabbitMQ**：已编排、依赖已引入，**业务代码尚未接入**（Diagnosis 也不经过 RabbitMQ）。
+- **Redis / RabbitMQ**：starter 已从 pom 移除，仅可选 Compose 编排与 yml 连接段预留，**业务代码尚未接入**（Diagnosis 也不经过 RabbitMQ）。
 
 ---
 
@@ -149,10 +149,10 @@ sequenceDiagram
 | 组件 | 版本 | 端口 | 说明 |
 |---|---|---|---|
 | 前端 dev server | Vite 5 / Vue 3.4 | 5173 | `/api` 代理到后端 8080 |
-| 后端 | Spring Boot 2.7.18 / Java 8 | 8080 | 模块化单体 |
+| 后端 | Spring Boot 2.7.18 / Java 8 | 8080 | 模块化单体；Actuator 暴露 `/actuator/health`、`/actuator/info`、`/actuator/prometheus`（匿名放行） |
 | MySQL | 8.0.26 | 3306 | 本机安装，非 Compose |
-| Redis | 7.2 | 6379 | Compose，仅 127.0.0.1，业务未接入 |
-| RabbitMQ | 3.13 | 5672 / 15672 | Compose，仅 127.0.0.1，业务未接入 |
+| Redis | 7.2 | 6379 | 可选 Compose（`docker-compose.optional.yml`），仅 127.0.0.1，业务未接入 |
+| RabbitMQ | 3.13 | 5672 / 15672 | 可选 Compose（同上），仅 127.0.0.1，业务未接入 |
 | Qdrant | 1.12.4 | 6333 | Compose，仅 127.0.0.1 |
 | 百炼 DashScope | — | 443 | OpenAI 兼容 API |
 

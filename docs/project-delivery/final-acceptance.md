@@ -1,27 +1,34 @@
 # 最终验收（Final Acceptance）
 
-- 验收时间：**2026-12-24**（UTC+8）
-- 仓库：`G:\projects\code\aiops-assistant`，分支 `feature/aiops-reliability-upgrade`，HEAD `cadc59045cc00dd4528872609bb866fd6d08b5f9`
-- 仓库状态：**已本地提交、未 push**（父提交 `cadc590`，共 7 个语义化 commit），提交后工作区仅剩受保护文件的 1 行改动
-- 备份：开工前 `G:\projects\code\aiops-assistant-backup\2026-12-22_1736`；上一轮暂停点 `...\2026-12-22_1804_stopped`（112 条目，含 `HANDOFF.md`）
-- 受保护文件：`MarkdownChunkingServiceImpl.java`（用户本人未提交改动）SHA256 前 16 位 `3D8663BA4CB152A5`，**开工至今零改动**
+- 验收时间：**2026-12-28**（UTC+8）
+- 仓库：`G:\projects\code\aiops-assistant`，分支 `feature/aiops-reliability-upgrade`，代码验收 HEAD `a67e92a26e67e17cb8804b469ff735d92ef46bcc`
+- 仓库状态：CI 触发修复与后端代码已提交并 push 到功能分支；最终文档提交也只进入该分支，**未 merge / rebase / 强推 main**
+- 历史备份：开工前 `G:\projects\code\aiops-assistant-backup\2026-12-22_1736`；上一轮暂停点 `...\2026-12-22_1804_stopped`（含 `HANDOFF.md`）
+- 受保护文件：`MarkdownChunkingServiceImpl.java`，**本轮零改动**
 
 ## 一、验收结论
 
 | 验收项 | 结论 | 证据 |
 |---|---|---|
-| 代码可编译、可打包 | ✅ 通过 | `mvn -B clean verify` BUILD SUCCESS，产出 `aiops-server/target/aiops-server.jar` |
-| 后端测试 | ✅ 206/206（单元 179 + 集成 27） | `evidence/backend-mvn-verify-2026-12-24.log` |
-| 覆盖率门禁 | ✅ 行 74.5% / 分支 62.6%（门禁 60/45） | `target/site/jacoco/index.html` |
-| 前端测试 | ✅ 27/27 | `evidence/frontend-vitest-2026-12-24.log` |
-| MCP 测试 | ✅ 32/32 | `evidence/mcp-pytest-2026-12-24.log` |
-| 容器编排可启动 | ✅ 4 容器 healthy，`/api/health=UP`，web 200 | `docker ps` / 下方实测输出 |
-| 业务闭环（真实链路） | ✅ 32 条断言 0 失败 | `docs/project-delivery/evidence/e2e-20261224-104658.log` |
-| 演示留证 | ✅ 13 张真实页面截图 | `docs/project-delivery/screenshots/` |
-| 交付文档 | ✅ 9 份（原 5 + 本轮 4） | `docs/project-delivery/` |
-| GitHub Actions 远端执行 | ⚠️ 未执行（配置完成，只本地等价跑） | `known-limitations.md` §3 |
+| 代码可编译、可打包 | ✅ 通过 | `mvn -B -ntp clean verify` BUILD SUCCESS，产出 `aiops-server/target/aiops-server.jar` |
+| 后端测试 | ✅ 211/211（单元 183 + 集成 28） | `evidence/backend-mvn-verify-2026-12-28.log` |
+| 覆盖率门禁 | ✅ 行 74.5%（3165/4247）/ 分支 62.6%（892/1426），门禁 60/45 | `target/site/jacoco/index.html`；`All coverage checks have been met` |
+| 前端测试与构建 | ✅ 27/27（8 文件），类型检查与 Vite build 通过 | `evidence/frontend-vitest-2026-12-28.log`、`frontend-build-2026-12-28.log` |
+| MCP 测试 | ✅ 32/32 | `evidence/mcp-pytest-2026-12-28.log` |
+| 容器编排可启动 | ✅ 2026-12-24 历史证据：4 容器 healthy，`/api/health=UP`，web 200；本轮未重跑 | `docker ps` / 下方历史实测输出 |
+| 业务闭环（真实链路） | ✅ 2026-12-24 历史证据：32 条断言 0 失败；本轮未重跑 | `docs/project-delivery/evidence/e2e-20261224-104658.log` |
+| 演示留证 | ✅ 13 张真实页面截图（2026-12-24） | `docs/project-delivery/screenshots/` |
+| 交付文档 | ✅ 10 份当前文档，数字与限制口径已同步 | `docs/project-delivery/` |
+| GitHub Actions 远端执行 | ✅ 代码 HEAD 四 job 全部 success（unit / integration+coverage / frontend / MCP） | `a67e92a`：https://github.com/hsgj379/aiops-assistant/actions/runs/52218089714 |
 
-## 二、本轮（12-24）新增修复验收
+### 2026-12-28 增量验收
+
+- 从 `pom.xml` 删除业务零引用的 Redis / AMQP starter；`application*.yml` 连接段与 `docker-compose.optional.yml` 继续作为可选预留。
+- 引入 Boot BOM 管理的 `micrometer-registry-prometheus`，仅暴露 `health,info,prometheus`；`/actuator/prometheus` 沿用 health/info 的匿名放行，其余业务接口鉴权不变。
+- 新增安全切片与真实注册表单测，并在 `UpgradeAcceptanceMySqlIT` 补真实 HTTP 抓取断言。首轮集成测试暴露出“只配置 exposure 仍返回 404”的问题；定位为 Spring Boot 测试上下文默认关闭指标导出后，显式设置 `management.metrics.export.prometheus.enabled=true`，最终 clean 全量复验通过。
+- CI push 触发范围补入功能分支；首轮远端四 job 真实通过，不再沿用“CI 未真跑”的旧限制。
+
+## 二、2026-12-24 历史修复验收（本轮未重跑）
 
 上一轮的缺陷修复清单见 `docs/upgrade/change-log.md`（含 P0/P1 共 11 项）。本次接续验收过程中**新发现并修复 3 个真实缺陷**，全部通过真实链路复现 → 修复 → 复验：
 
@@ -33,7 +40,7 @@
 
 > 另修 1 处演示脚本缺陷（非产品代码）：e2e 固定用 `service=payment-service`，多次运行会让告警聚合进同一 Incident，使「最后一个活跃告警恢复 → Incident 自动关闭」断言被上一次运行的残留活跃告警破坏。改为每次运行使用 `service=payment-service-<runId>` / `fingerprint=demo-<runId>`，脚本内已注释原因。
 
-## 三、业务闭环验收（12 步，全部真实）
+## 三、业务闭环历史验收（2026-12-24，本轮未重跑）
 
 证据：`docs/project-delivery/evidence/e2e-20261224-104658.log`（PASS 32 / FAIL 0）
 
@@ -52,7 +59,7 @@
 | 11 | 自动 AI 诊断 | 27s 内 `SUCCESS`，结论非空，`ragHit=true`（引用 chunk#0 score=0.7735） |
 | 12 | ACK / Resolve / 自动关闭 / 自愈 | 告警 ACK→ACKED、Incident ACK→INVESTIGATING、告警 RESOLVED → **Incident 自动 RESOLVED**；人为制造不一致后 **5s 内被对账调度自愈** |
 
-## 四、容器编排实测
+## 四、容器编排历史实测（2026-12-24，本轮未重跑）
 
 `docker compose -f docker-compose.full.yml up -d --build` 后：
 
@@ -65,9 +72,9 @@ aiops-full-web      Up (healthy)   0.0.0.0:8081->80/tcp
 
 - 后端镜像为多阶段构建（容器内 `mvn package`），前端为 `vite build` + nginx；本轮改动后**已用新镜像重新 up**，非旧镜像冒充。
 - `.env` 中 `AI_API_KEY / DASHSCOPE_API_KEY / JWT_SECRET / WEBHOOK_SECRET / MYSQL_*` 均为真实值（长度 116/44/32/32），容器内生效。
-- CI（`.github/workflows/ci.yml`）：三 job（backend 单测+集成、web build+vitest、mcp pytest）**配置完成但未在 GitHub 远端真跑**（无 self-hosted runner、仓库禁止 push）。本地用等价命令全绿，故只标注"配置完成"，不宣称 CI 通过。
+- CI（`.github/workflows/ci.yml`）：2026-12-28 已补功能分支 push 触发，并在 GitHub 远端真实执行四个 job。代码 HEAD `a67e92a` 的 Backend unit、Backend integration + coverage、Frontend、MCP 全部 success：https://github.com/hsgj379/aiops-assistant/actions/runs/52218089714 。
 
-## 五、本轮变更清单（文件级）
+## 五、2026-12-24 变更清单（历史记录）
 
 **产品代码（3 处 + 2 个测试类）**
 
@@ -87,10 +94,9 @@ aiops-full-web      Up (healthy)   0.0.0.0:8081->80/tcp
 
 ## 六、未闭环项
 
-按 `known-limitations.md` 执行：Redis/RabbitMQ 未接入、5 张模板表无业务、无 Prometheus 端点、诊断结果未落 severity/confidence、Webhook 无 nonce（有 HMAC + 幂等兜底）、CI 未真跑、旧库升级路径与多实例未验证。这些均**不影响本轮验收的功能闭环**，且每条都给了影响面与处置建议。
+按 `known-limitations.md` 执行：Redis/RabbitMQ 未接入、5 张模板表无业务、Prometheus 服务端抓取目标与告警规则未配置、诊断结果未落 severity/confidence、Webhook 无 nonce（有 HMAC + 幂等兜底）、旧库升级路径与多实例未验证。2026-12-28 未重跑全容器与 E2E，相关结论只引用 2026-12-24 历史证据。以上不再包含“无 Prometheus 端点”与“CI 未真跑”。
 
 ## 七、递交与回退
 
-- 递交方式：验收通过后经用户授权完成本地提交，按「后端修复 / 后端测试 / 前端 / MCP / 部署与 CI / 演示脚本 / 文档」拆成 7 个 commit；**未 push、未 merge、未 rebase**。
-- 回退方式：优先用反向补丁撤销本轮 3 处产品代码改动（`AiServiceImpl`、`AlertServiceImpl`、`AiChatView.vue`）+ 删除本轮新增的 4 个测试/文档文件；**禁止 `git checkout` 整片回滚**（会连带回滚上一轮已验收的修复与用户自己的 `MarkdownChunkingServiceImpl` 改动）。
-- 需要从零恢复：用 `aiops-assistant-backup\2026-12-22_1804_stopped` 覆盖工作区（该备份包含上一轮全部成果与 `HANDOFF.md`）。
+- 递交方式：按语义拆分为 CI 触发修复 `040c598`、后端依赖与 Prometheus `a67e92a`、交付文档与真实证据的后续 docs commit；只 push `feature/aiops-reliability-upgrade`，**未 push main、未 merge、未 rebase、未强推**。
+- 回退方式：仅针对本轮对应 commit 生成反向补丁，精确撤销 CI、后端或文档改动；**禁止 `git checkout` 整片回滚**，不得覆盖 `MarkdownChunkingServiceImpl.java`、`docs/upgrade/`、`docs/workbuddy-upgrade/`、`.env` 或用户既有数据。

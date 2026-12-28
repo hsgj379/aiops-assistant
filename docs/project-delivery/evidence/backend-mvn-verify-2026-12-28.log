@@ -1,0 +1,1932 @@
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] -----------------------< com.aiops:aiops-server >-----------------------
+[INFO] Building aiops-server 0.0.1-SNAPSHOT
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- clean:3.2.0:clean (default-clean) @ aiops-server ---
+[INFO] Deleting G:\projects\code\aiops-assistant\aiops-server\target
+[INFO] 
+[INFO] --- jacoco:0.8.11:prepare-agent (prepare-agent) @ aiops-server ---
+[INFO] argLine set to -javaagent:G:\\repos\\maven-repo\\org\\jacoco\\org.jacoco.agent\\0.8.11\\org.jacoco.agent-0.8.11-runtime.jar=destfile=G:\\projects\\code\\aiops-assistant\\aiops-server\\target\\jacoco.exec
+[INFO] 
+[INFO] --- resources:3.2.0:resources (default-resources) @ aiops-server ---
+[INFO] Using 'UTF-8' encoding to copy filtered resources.
+[INFO] Using 'UTF-8' encoding to copy filtered properties files.
+[INFO] Copying 3 resources
+[INFO] Copying 4 resources
+[INFO] 
+[INFO] --- compiler:3.10.1:compile (default-compile) @ aiops-server ---
+[INFO] Changes detected - recompiling the module!
+[INFO] Compiling 116 source files to G:\projects\code\aiops-assistant\aiops-server\target\classes
+[INFO] /G:/projects/code/aiops-assistant/aiops-server/src/main/java/com/aiops/assistant/service/impl/KnowledgeIndexServiceImpl.java: G:\projects\code\aiops-assistant\aiops-server\src\main\java\com\aiops\assistant\service\impl\KnowledgeIndexServiceImpl.java使用或覆盖了已过时的 API。
+[INFO] /G:/projects/code/aiops-assistant/aiops-server/src/main/java/com/aiops/assistant/service/impl/KnowledgeIndexServiceImpl.java: 有关详细信息, 请使用 -Xlint:deprecation 重新编译。
+[INFO] 
+[INFO] --- resources:3.2.0:testResources (default-testResources) @ aiops-server ---
+[INFO] Using 'UTF-8' encoding to copy filtered resources.
+[INFO] Using 'UTF-8' encoding to copy filtered properties files.
+[INFO] skip non existing resourceDirectory G:\projects\code\aiops-assistant\aiops-server\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.10.1:testCompile (default-testCompile) @ aiops-server ---
+[INFO] Changes detected - recompiling the module!
+[INFO] Compiling 29 source files to G:\projects\code\aiops-assistant\aiops-server\target\test-classes
+[INFO] /G:/projects/code/aiops-assistant/aiops-server/src/test/java/com/aiops/assistant/integration/UpgradeAcceptanceMySqlIT.java: G:\projects\code\aiops-assistant\aiops-server\src\test\java\com\aiops\assistant\integration\UpgradeAcceptanceMySqlIT.java使用或覆盖了已过时的 API。
+[INFO] /G:/projects/code/aiops-assistant/aiops-server/src/test/java/com/aiops/assistant/integration/UpgradeAcceptanceMySqlIT.java: 有关详细信息, 请使用 -Xlint:deprecation 重新编译。
+[INFO] 
+[INFO] --- surefire:2.22.2:test (default-test) @ aiops-server ---
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running com.aiops.assistant.common.DiagnosisBackoffTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.049 s - in com.aiops.assistant.common.DiagnosisBackoffTest
+[INFO] Running com.aiops.assistant.common.MarkdownSanitizerTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.001 s - in com.aiops.assistant.common.MarkdownSanitizerTest
+[INFO] Running com.aiops.assistant.config.CorsPolicyTest
+11:29:53.511 [main] DEBUG org.springframework.test.context.BootstrapUtils - Instantiating CacheAwareContextLoaderDelegate from class [org.springframework.test.context.cache.DefaultCacheAwareContextLoaderDelegate]
+11:29:53.526 [main] DEBUG org.springframework.test.context.BootstrapUtils - Instantiating BootstrapContext using constructor [public org.springframework.test.context.support.DefaultBootstrapContext(java.lang.Class,org.springframework.test.context.CacheAwareContextLoaderDelegate)]
+11:29:53.579 [main] DEBUG org.springframework.test.context.BootstrapUtils - Instantiating TestContextBootstrapper for test class [com.aiops.assistant.config.CorsPolicyTest] from class [org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTestContextBootstrapper]
+11:29:53.593 [main] INFO org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTestContextBootstrapper - Neither @ContextConfiguration nor @ContextHierarchy found for test class [com.aiops.assistant.config.CorsPolicyTest], using SpringBootContextLoader
+11:29:53.599 [main] DEBUG org.springframework.test.context.support.AbstractContextLoader - Did not detect default resource location for test class [com.aiops.assistant.config.CorsPolicyTest]: class path resource [com/aiops/assistant/config/CorsPolicyTest-context.xml] does not exist
+11:29:53.599 [main] DEBUG org.springframework.test.context.support.AbstractContextLoader - Did not detect default resource location for test class [com.aiops.assistant.config.CorsPolicyTest]: class path resource [com/aiops/assistant/config/CorsPolicyTestContext.groovy] does not exist
+11:29:53.599 [main] INFO org.springframework.test.context.support.AbstractContextLoader - Could not detect default resource locations for test class [com.aiops.assistant.config.CorsPolicyTest]: no resource found for suffixes {-context.xml, Context.groovy}.
+11:29:53.599 [main] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils - Could not detect default configuration classes for test class [com.aiops.assistant.config.CorsPolicyTest]: CorsPolicyTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+11:29:53.701 [main] DEBUG org.springframework.test.context.support.ActiveProfilesUtils - Could not find an 'annotation declaring class' for annotation type [org.springframework.test.context.ActiveProfiles] and class [com.aiops.assistant.config.CorsPolicyTest]
+11:29:53.827 [main] DEBUG org.springframework.context.annotation.ClassPathScanningCandidateComponentProvider - Identified candidate component class: file [G:\projects\code\aiops-assistant\aiops-server\target\classes\com\aiops\assistant\AiopsAssistantApplication.class]
+11:29:53.829 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper - Found @SpringBootConfiguration com.aiops.assistant.AiopsAssistantApplication for test class com.aiops.assistant.config.CorsPolicyTest
+11:29:53.833 [main] DEBUG org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTestContextBootstrapper - @TestExecutionListeners is not present for class [com.aiops.assistant.config.CorsPolicyTest]: using defaults.
+11:29:53.834 [main] INFO org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTestContextBootstrapper - Loaded default TestExecutionListener class names from location [META-INF/spring.factories]: [org.springframework.boot.test.mock.mockito.MockitoTestExecutionListener, org.springframework.boot.test.mock.mockito.ResetMocksTestExecutionListener, org.springframework.boot.test.autoconfigure.restdocs.RestDocsTestExecutionListener, org.springframework.boot.test.autoconfigure.web.client.MockRestServiceServerResetTestExecutionListener, org.springframework.boot.test.autoconfigure.web.servlet.MockMvcPrintOnlyOnFailureTestExecutionListener, org.springframework.boot.test.autoconfigure.web.servlet.WebDriverTestExecutionListener, org.springframework.boot.test.autoconfigure.webservices.client.MockWebServiceServerTestExecutionListener, org.springframework.test.context.web.ServletTestExecutionListener, org.springframework.test.context.support.DirtiesContextBeforeModesTestExecutionListener, org.springframework.test.context.event.ApplicationEventsTestExecutionListener, org.springframework.test.context.support.DependencyInjectionTestExecutionListener, org.springframework.test.context.support.DirtiesContextTestExecutionListener, org.springframework.test.context.transaction.TransactionalTestExecutionListener, org.springframework.test.context.jdbc.SqlScriptsTestExecutionListener, org.springframework.test.context.event.EventPublishingTestExecutionListener]
+11:29:53.861 [main] INFO org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTestContextBootstrapper - Using TestExecutionListeners: [org.springframework.test.context.web.ServletTestExecutionListener@683ed81b, org.springframework.test.context.support.DirtiesContextBeforeModesTestExecutionListener@3c116f26, org.springframework.test.context.event.ApplicationEventsTestExecutionListener@7db06c50, org.springframework.boot.test.mock.mockito.MockitoTestExecutionListener@1554eaa4, org.springframework.boot.test.autoconfigure.SpringBootDependencyInjectionTestExecutionListener@b340615, org.springframework.test.context.support.DirtiesContextTestExecutionListener@3c6b300a, org.springframework.test.context.transaction.TransactionalTestExecutionListener@4247093b, org.springframework.test.context.jdbc.SqlScriptsTestExecutionListener@7074da1d, org.springframework.test.context.event.EventPublishingTestExecutionListener@5bdb6ea8, org.springframework.boot.test.mock.mockito.ResetMocksTestExecutionListener@3e55eeb9, org.springframework.boot.test.autoconfigure.restdocs.RestDocsTestExecutionListener@44a13699, org.springframework.boot.test.autoconfigure.web.client.MockRestServiceServerResetTestExecutionListener@1253b822, org.springframework.boot.test.autoconfigure.web.servlet.MockMvcPrintOnlyOnFailureTestExecutionListener@127d2aee, org.springframework.boot.test.autoconfigure.web.servlet.WebDriverTestExecutionListener@3cc2e3e, org.springframework.boot.test.autoconfigure.webservices.client.MockWebServiceServerTestExecutionListener@4e14d520]
+11:29:53.868 [main] DEBUG org.springframework.test.context.support.AbstractDirtiesContextTestExecutionListener - Before test class: context [DefaultTestContext@21c5c68a testClass = CorsPolicyTest, testInstance = [null], testMethod = [null], testException = [null], mergedContextConfiguration = [WebMergedContextConfiguration@5bb39285 testClass = CorsPolicyTest, locations = '{}', classes = '{class com.aiops.assistant.AiopsAssistantApplication}', contextInitializerClasses = '[]', activeProfiles = '{}', propertySourceLocations = '{}', propertySourceProperties = '{org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTestContextBootstrapper=true}', contextCustomizers = set[[ImportsContextCustomizer@2b0d85bd key = [org.springframework.boot.autoconfigure.task.TaskExecutionAutoConfiguration, org.springframework.boot.autoconfigure.cache.CacheAutoConfiguration, org.springframework.boot.autoconfigure.web.servlet.HttpEncodingAutoConfiguration, org.springframework.boot.autoconfigure.validation.ValidationAutoConfiguration, com.aiops.assistant.config.JwtAuthFilter, org.springframework.boot.autoconfigure.context.MessageSourceAutoConfiguration, org.springframework.boot.autoconfigure.hateoas.HypermediaAutoConfiguration, org.springframework.boot.autoconfigure.data.web.SpringDataWebAutoConfiguration, org.springframework.boot.autoconfigure.jackson.JacksonAutoConfiguration, org.springframework.boot.test.autoconfigure.web.reactive.WebTestClientAutoConfiguration, org.springframework.boot.autoconfigure.web.servlet.error.ErrorMvcAutoConfiguration, org.springframework.boot.test.autoconfigure.web.servlet.MockMvcAutoConfiguration, org.springframework.boot.autoconfigure.security.servlet.SecurityAutoConfiguration, org.springframework.boot.autoconfigure.security.servlet.SecurityFilterAutoConfiguration, org.springframework.boot.autoconfigure.http.HttpMessageConvertersAutoConfiguration, org.springframework.boot.autoconfigure.security.oauth2.client.servlet.OAuth2ClientAutoConfiguration, org.springframework.boot.test.autoconfigure.web.servlet.MockMvcSecurityConfiguration, org.springframework.boot.test.autoconfigure.web.servlet.MockMvcWebClientAutoConfiguration, org.springframework.boot.test.autoconfigure.web.servlet.MockMvcWebDriverAutoConfiguration, org.springframework.boot.autoconfigure.thymeleaf.ThymeleafAutoConfiguration, org.springframework.boot.autoconfigure.gson.GsonAutoConfiguration, org.springframework.boot.autoconfigure.jsonb.JsonbAutoConfiguration, org.springframework.boot.autoconfigure.freemarker.FreeMarkerAutoConfiguration, org.springframework.boot.autoconfigure.web.servlet.WebMvcAutoConfiguration, com.aiops.assistant.config.SecurityConfig, org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration, org.springframework.boot.autoconfigure.security.oauth2.resource.servlet.OAuth2ResourceServerAutoConfiguration, org.springframework.boot.autoconfigure.groovy.template.GroovyTemplateAutoConfiguration, org.springframework.boot.autoconfigure.mustache.MustacheAutoConfiguration]], org.springframework.boot.test.context.filter.ExcludeFilterContextCustomizer@542c65d9, org.springframework.boot.test.json.DuplicateJsonObjectContextCustomizerFactory$DuplicateJsonObjectContextCustomizer@19faedcc, org.springframework.boot.test.mock.mockito.MockitoContextCustomizer@c6633874, org.springframework.boot.test.autoconfigure.OverrideAutoConfigurationContextCustomizerFactory$DisableAutoConfigurationContextCustomizer@2d73e8c4, org.springframework.boot.test.autoconfigure.actuate.metrics.MetricsExportContextCustomizerFactory$DisableMetricExportContextCustomizer@131ba005, org.springframework.boot.test.autoconfigure.filter.TypeExcludeFiltersContextCustomizer@9a759360, org.springframework.boot.test.autoconfigure.properties.PropertyMappingContextCustomizer@21ba0439, org.springframework.boot.test.autoconfigure.web.servlet.WebDriverContextCustomizerFactory$Customizer@105dc04d, org.springframework.boot.test.context.SpringBootTestArgs@1, org.springframework.boot.test.context.SpringBootTestWebEnvironment@0], resourceBasePath = 'src/main/webapp', contextLoader = 'org.springframework.boot.test.context.SpringBootContextLoader', parent = [null]], attributes = map[[empty]]], class annotated with @DirtiesContext [false] with mode [null].
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+ :: Spring Boot ::               (v2.7.18)
+
+2026-12-28 11:29:54.534 [main] INFO  c.a.assistant.config.CorsPolicyTest - Starting CorsPolicyTest using Java 1.8.0_481 on MoonBase with PID 18096 (started by 30522 in G:\projects\code\aiops-assistant\aiops-server)
+2026-12-28 11:29:54.535 [main] DEBUG c.a.assistant.config.CorsPolicyTest - Running with Spring Boot v2.7.18, Spring v5.3.31
+2026-12-28 11:29:54.536 [main] INFO  c.a.assistant.config.CorsPolicyTest - The following 1 profile is active: "local"
+2026-12-28 11:29:57.335 [main] INFO  o.s.s.web.DefaultSecurityFilterChain - Will secure any request with [org.springframework.security.web.session.DisableEncodeUrlFilter@4edbf855, org.springframework.security.web.context.request.async.WebAsyncManagerIntegrationFilter@5ff762c1, org.springframework.security.web.context.SecurityContextPersistenceFilter@2ee58ed1, org.springframework.security.web.header.HeaderWriterFilter@612b6e2c, org.springframework.web.filter.CorsFilter@122f17af, org.springframework.security.web.authentication.logout.LogoutFilter@7f903d2d, com.aiops.assistant.config.JwtAuthFilter@5a3cfce5, org.springframework.security.web.savedrequest.RequestCacheAwareFilter@3f498899, org.springframework.security.web.servletapi.SecurityContextHolderAwareRequestFilter@4fe3058, org.springframework.security.web.authentication.AnonymousAuthenticationFilter@3bf8d9d2, org.springframework.security.web.session.SessionManagementFilter@10005a46, org.springframework.security.web.access.ExceptionTranslationFilter@371c40ee, org.springframework.security.web.access.intercept.FilterSecurityInterceptor@284f822d]
+2026-12-28 11:29:58.448 [main] INFO  o.s.b.t.m.w.SpringBootMockServletContext - Initializing Spring TestDispatcherServlet ''
+2026-12-28 11:29:58.448 [main] INFO  o.s.t.w.s.TestDispatcherServlet - Initializing Servlet ''
+2026-12-28 11:29:58.451 [main] INFO  o.s.t.w.s.TestDispatcherServlet - Completed initialization in 3 ms
+2026-12-28 11:29:58.499 [main] INFO  c.a.assistant.config.CorsPolicyTest - Started CorsPolicyTest in 4.57 seconds (JVM running for 6.479)
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.328 s - in com.aiops.assistant.config.CorsPolicyTest
+[INFO] Running com.aiops.assistant.config.PrometheusEndpointTest
+2026-12-28 11:29:58.761 [main] INFO  o.s.b.t.a.w.s.WebMvcTestContextBootstrapper - Neither @ContextConfiguration nor @ContextHierarchy found for test class [com.aiops.assistant.config.PrometheusEndpointTest], using SpringBootContextLoader
+2026-12-28 11:29:58.762 [main] INFO  o.s.t.c.s.AbstractContextLoader - Could not detect default resource locations for test class [com.aiops.assistant.config.PrometheusEndpointTest]: no resource found for suffixes {-context.xml, Context.groovy}.
+2026-12-28 11:29:58.762 [main] INFO  o.s.t.c.s.AnnotationConfigContextLoaderUtils - Could not detect default configuration classes for test class [com.aiops.assistant.config.PrometheusEndpointTest]: PrometheusEndpointTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-28 11:29:58.769 [main] INFO  o.s.b.t.c.SpringBootTestContextBootstrapper - Found @SpringBootConfiguration com.aiops.assistant.AiopsAssistantApplication for test class com.aiops.assistant.config.PrometheusEndpointTest
+2026-12-28 11:29:58.771 [main] INFO  o.s.b.t.a.w.s.WebMvcTestContextBootstrapper - Loaded default TestExecutionListener class names from location [META-INF/spring.factories]: [org.springframework.boot.test.mock.mockito.MockitoTestExecutionListener, org.springframework.boot.test.mock.mockito.ResetMocksTestExecutionListener, org.springframework.boot.test.autoconfigure.restdocs.RestDocsTestExecutionListener, org.springframework.boot.test.autoconfigure.web.client.MockRestServiceServerResetTestExecutionListener, org.springframework.boot.test.autoconfigure.web.servlet.MockMvcPrintOnlyOnFailureTestExecutionListener, org.springframework.boot.test.autoconfigure.web.servlet.WebDriverTestExecutionListener, org.springframework.boot.test.autoconfigure.webservices.client.MockWebServiceServerTestExecutionListener, org.springframework.test.context.web.ServletTestExecutionListener, org.springframework.test.context.support.DirtiesContextBeforeModesTestExecutionListener, org.springframework.test.context.event.ApplicationEventsTestExecutionListener, org.springframework.test.context.support.DependencyInjectionTestExecutionListener, org.springframework.test.context.support.DirtiesContextTestExecutionListener, org.springframework.test.context.transaction.TransactionalTestExecutionListener, org.springframework.test.context.jdbc.SqlScriptsTestExecutionListener, org.springframework.test.context.event.EventPublishingTestExecutionListener]
+2026-12-28 11:29:58.771 [main] INFO  o.s.b.t.a.w.s.WebMvcTestContextBootstrapper - Using TestExecutionListeners: [org.springframework.test.context.web.ServletTestExecutionListener@100f2694, org.springframework.test.context.support.DirtiesContextBeforeModesTestExecutionListener@50769995, org.springframework.test.context.event.ApplicationEventsTestExecutionListener@19a36c8f, org.springframework.boot.test.mock.mockito.MockitoTestExecutionListener@55048b81, org.springframework.boot.test.autoconfigure.SpringBootDependencyInjectionTestExecutionListener@3c562c33, org.springframework.test.context.support.DirtiesContextTestExecutionListener@5888b01d, org.springframework.test.context.transaction.TransactionalTestExecutionListener@5acd7897, org.springframework.test.context.jdbc.SqlScriptsTestExecutionListener@2b64a8cc, org.springframework.test.context.event.EventPublishingTestExecutionListener@265e3e27, org.springframework.boot.test.mock.mockito.ResetMocksTestExecutionListener@3bcb7aa9, org.springframework.boot.test.autoconfigure.restdocs.RestDocsTestExecutionListener@af3b487, org.springframework.boot.test.autoconfigure.web.client.MockRestServiceServerResetTestExecutionListener@45f5fdd, org.springframework.boot.test.autoconfigure.web.servlet.MockMvcPrintOnlyOnFailureTestExecutionListener@53a7e677, org.springframework.boot.test.autoconfigure.web.servlet.WebDriverTestExecutionListener@33d9d098, org.springframework.boot.test.autoconfigure.webservices.client.MockWebServiceServerTestExecutionListener@24191de8]
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.048 s - in com.aiops.assistant.config.PrometheusEndpointTest
+[INFO] Running com.aiops.assistant.config.PrometheusScrapeEndpointTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.069 s - in com.aiops.assistant.config.PrometheusScrapeEndpointTest
+[INFO] Running com.aiops.assistant.config.QdrantConfigTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.052 s - in com.aiops.assistant.config.QdrantConfigTest
+[INFO] Running com.aiops.assistant.config.SecurityConfigCorsTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.073 s - in com.aiops.assistant.config.SecurityConfigCorsTest
+[INFO] Running com.aiops.assistant.config.WebhookBodySizeLimitFilterTest
+2026-12-28 11:29:59.121 [main] WARN  c.a.a.c.WebhookBodySizeLimitFilter - Webhook 请求体超限（实际读取）: limit=16
+2026-12-28 11:29:59.125 [main] WARN  c.a.a.c.WebhookBodySizeLimitFilter - Webhook 请求体超限（实际读取）: limit=16
+2026-12-28 11:29:59.131 [main] WARN  c.a.a.c.WebhookBodySizeLimitFilter - Webhook 请求体超限（Content-Length）: declared=64, limit=16
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.125 s - in com.aiops.assistant.config.WebhookBodySizeLimitFilterTest
+[INFO] Running com.aiops.assistant.controller.AlertmanagerWebhookControllerTest
+2026-12-28 11:30:00.039 [main] WARN  c.a.a.c.AlertmanagerWebhookController - Webhook 签名格式非法：length=71
+2026-12-28 11:30:00.041 [main] WARN  c.a.a.c.AlertmanagerWebhookController - Webhook 签名格式非法：length=10
+2026-12-28 11:30:00.043 [main] WARN  c.a.a.c.AlertmanagerWebhookController - Webhook 签名校验失败：signatureLength=71
+2026-12-28 11:30:00.045 [main] WARN  c.a.a.c.AlertmanagerWebhookController - Webhook 请求体为空
+2026-12-28 11:30:00.046 [main] WARN  c.a.a.c.AlertmanagerWebhookController - Webhook Secret 未配置，端点拒绝请求 — 请设置 aiops.webhook.secret 或 WEBHOOK_SECRET 环境变量
+2026-12-28 11:30:00.047 [main] WARN  c.a.a.c.AlertmanagerWebhookController - Webhook Secret 未配置，端点拒绝请求 — 请设置 aiops.webhook.secret 或 WEBHOOK_SECRET 环境变量
+2026-12-28 11:30:00.048 [main] WARN  c.a.a.c.AlertmanagerWebhookController - Webhook 签名格式非法：length=15
+2026-12-28 11:30:00.049 [main] WARN  c.a.a.c.AlertmanagerWebhookController - Webhook 缺少 X-Signature 头
+2026-12-28 11:30:00.052 [main] WARN  c.a.a.c.AlertmanagerWebhookController - Webhook 签名校验失败：signatureLength=71
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.919 s - in com.aiops.assistant.controller.AlertmanagerWebhookControllerTest
+[INFO] Running com.aiops.assistant.controller.AlertsControllerDetailTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.227 s - in com.aiops.assistant.controller.AlertsControllerDetailTest
+[INFO] Running com.aiops.assistant.event.IncidentEventListenerTest
+2026-12-28 11:30:00.313 [main] ERROR c.a.a.event.IncidentEventListener - Incident 聚合失败: alertId=1, error=db down
+java.lang.RuntimeException: db down
+	at com.aiops.assistant.event.IncidentEventListener.onAlertFiringEvent(IncidentEventListener.java:39)
+	at com.aiops.assistant.event.IncidentEventListenerTest.failuresAreSwallowedSoEventPipelineStaysHealthy(IncidentEventListenerTest.java:43)
+	at sun.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at sun.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:62)
+	at sun.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.lang.reflect.Method.invoke(Method.java:498)
+	at org.junit.platform.commons.util.ReflectionUtils.invokeMethod(ReflectionUtils.java:725)
+	at org.junit.jupiter.engine.execution.MethodInvocation.proceed(MethodInvocation.java:60)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$ValidatingInvocation.proceed(InvocationInterceptorChain.java:131)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.intercept(TimeoutExtension.java:149)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestableMethod(TimeoutExtension.java:140)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestMethod(TimeoutExtension.java:84)
+	at org.junit.jupiter.engine.execution.ExecutableInvoker$ReflectiveInterceptorCall.lambda$ofVoidMethod$0(ExecutableInvoker.java:115)
+	at org.junit.jupiter.engine.execution.ExecutableInvoker.lambda$invoke$0(ExecutableInvoker.java:105)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$InterceptedInvocation.proceed(InvocationInterceptorChain.java:106)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.proceed(InvocationInterceptorChain.java:64)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.chainAndInvoke(InvocationInterceptorChain.java:45)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.invoke(InvocationInterceptorChain.java:37)
+	at org.junit.jupiter.engine.execution.ExecutableInvoker.invoke(ExecutableInvoker.java:104)
+	at org.junit.jupiter.engine.execution.ExecutableInvoker.invoke(ExecutableInvoker.java:98)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.lambda$invokeTestMethod$7(TestMethodTestDescriptor.java:214)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.invokeTestMethod(TestMethodTestDescriptor.java:210)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:135)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:66)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:151)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95)
+	at java.util.ArrayList.forEach(ArrayList.java:1259)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:41)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:155)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95)
+	at java.util.ArrayList.forEach(ArrayList.java:1259)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:41)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:155)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.submit(SameThreadHierarchicalTestExecutorService.java:35)
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestExecutor.execute(HierarchicalTestExecutor.java:57)
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestEngine.execute(HierarchicalTestEngine.java:54)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:220)
+	at org.junit.platform.launcher.core.DefaultLauncher.lambda$execute$6(DefaultLauncher.java:188)
+	at org.junit.platform.launcher.core.DefaultLauncher.withInterceptedStreams(DefaultLauncher.java:202)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:181)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:128)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invokeAllTests(JUnitPlatformProvider.java:150)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invoke(JUnitPlatformProvider.java:124)
+	at org.apache.maven.surefire.booter.ForkedBooter.invokeProviderInSameClassLoader(ForkedBooter.java:384)
+	at org.apache.maven.surefire.booter.ForkedBooter.runSuitesInProcess(ForkedBooter.java:345)
+	at org.apache.maven.surefire.booter.ForkedBooter.execute(ForkedBooter.java:126)
+	at org.apache.maven.surefire.booter.ForkedBooter.main(ForkedBooter.java:418)
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.013 s - in com.aiops.assistant.event.IncidentEventListenerTest
+[INFO] Running com.aiops.assistant.service.impl.AiServiceImplTest
+2026-12-28 11:30:00.532 [main] INFO  c.a.a.service.impl.AiServiceImpl - AI 问答完成: userId=42, model=qwen-plus, elapsedMs=67, ragUsed=false, ragDegraded=false
+2026-12-28 11:30:00.556 [main] INFO  c.a.a.service.impl.AiServiceImpl - AI 问答完成: userId=42, model=qwen-plus, elapsedMs=4, ragUsed=true, ragDegraded=false
+2026-12-28 11:30:00.574 [main] INFO  c.a.a.service.impl.AiServiceImpl - AI 诊断完成: userId=42, service= order-service , model=qwen-plus, elapsedMs=4, promptTokens=321, completionTokens=87, ragUsed=false, ragDegraded=false
+2026-12-28 11:30:00.580 [main] WARN  c.a.a.service.impl.AiServiceImpl - RAG 检索失败并降级: userId=42, errorType=RagException
+2026-12-28 11:30:00.584 [main] INFO  c.a.a.service.impl.AiServiceImpl - AI 问答完成: userId=42, model=qwen-plus, elapsedMs=4, ragUsed=false, ragDegraded=true
+2026-12-28 11:30:00.598 [main] WARN  c.a.a.service.impl.AiServiceImpl - AI 诊断结果 confidence 缺失或越界: 1.2
+2026-12-28 11:30:00.607 [main] WARN  c.a.a.service.impl.AiServiceImpl - AI 模型限流: status=429, retryAfterMs=9393
+2026-12-28 11:30:00.621 [main] WARN  c.a.a.service.impl.AiServiceImpl - AI 诊断结果 JSON 解析失败: JsonParseException
+2026-12-28 11:30:00.631 [main] WARN  c.a.a.service.impl.AiServiceImpl - AI 诊断结果 severity 非法: SEV1
+2026-12-28 11:30:00.640 [main] INFO  c.a.a.service.impl.AiServiceImpl - AI 诊断完成: userId=42, service= order-service , model=qwen-plus, elapsedMs=2, promptTokens=null, completionTokens=null, ragUsed=false, ragDegraded=false
+2026-12-28 11:30:00.652 [main] INFO  c.a.a.service.impl.AiServiceImpl - AI 诊断完成: userId=42, service= order-service , model=qwen-plus, elapsedMs=4, promptTokens=null, completionTokens=null, ragUsed=false, ragDegraded=false
+2026-12-28 11:30:00.660 [main] WARN  c.a.a.service.impl.AiServiceImpl - AI 输出被截断: max_tokens=1500，需调大 AI_MAX_OUTPUT_TOKENS 或精简输入
+2026-12-28 11:30:00.671 [main] INFO  c.a.a.service.impl.AiServiceImpl - AI 诊断完成: userId=42, service= order-service , model=qwen-plus, elapsedMs=3, promptTokens=null, completionTokens=null, ragUsed=true, ragDegraded=false
+2026-12-28 11:30:00.681 [main] INFO  c.a.a.service.impl.AiServiceImpl - AI 诊断完成: userId=42, service= order-service , model=qwen-plus, elapsedMs=3, promptTokens=null, completionTokens=null, ragUsed=false, ragDegraded=false
+2026-12-28 11:30:00.688 [main] WARN  c.a.a.service.impl.AiServiceImpl - AI 模型限流: status=429, retryAfterMs=8000
+[INFO] Tests run: 14, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.369 s - in com.aiops.assistant.service.impl.AiServiceImplTest
+[INFO] Running com.aiops.assistant.service.impl.AlertServiceImplDiagnosisPersistenceTest
+2026-12-28 11:30:00.753 [main] INFO  c.a.a.service.impl.AlertServiceImpl - 新建告警: id=11, fingerprint=fp-1, severity=WARN, status=FIRING
+2026-12-28 11:30:00.753 [main] INFO  c.a.a.service.impl.AlertServiceImpl - 自动诊断任务已就绪（新建或复用已有活跃任务）: alertId=11
+2026-12-28 11:30:00.756 [main] INFO  c.a.a.service.impl.AlertServiceImpl - 更新告警: id=41, fingerprint=, status=FIRING, transitionedToFiring=false
+2026-12-28 11:30:00.760 [main] INFO  c.a.a.service.impl.AlertServiceImpl - 新建告警: id=21, fingerprint=fp-sev-1, severity=CRITICAL, status=FIRING
+2026-12-28 11:30:00.760 [main] INFO  c.a.a.service.impl.AlertServiceImpl - 自动诊断任务已就绪（新建或复用已有活跃任务）: alertId=21
+2026-12-28 11:30:00.763 [main] INFO  c.a.a.service.impl.AlertServiceImpl - 新建告警: id=21, fingerprint=fp-sev-2, severity=WARN, status=FIRING
+2026-12-28 11:30:00.763 [main] INFO  c.a.a.service.impl.AlertServiceImpl - 自动诊断任务已就绪（新建或复用已有活跃任务）: alertId=21
+2026-12-28 11:30:00.765 [main] WARN  c.a.a.service.impl.AlertServiceImpl - 字段超长已截断: originalLength=400, maxLength=256, prefix=nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn
+2026-12-28 11:30:00.765 [main] WARN  c.a.a.service.impl.AlertServiceImpl - 字段超长已截断: originalLength=40, maxLength=16, prefix=SSSSSSSSSSSSSSSS
+2026-12-28 11:30:00.765 [main] WARN  c.a.a.service.impl.AlertServiceImpl - 字段超长已截断: originalLength=2000, maxLength=1024, prefix=dddddddddddddddddddddddddddddddd
+2026-12-28 11:30:00.766 [main] WARN  c.a.a.service.impl.AlertServiceImpl - 字段超长已截断: originalLength=400, maxLength=64, prefix=nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn
+2026-12-28 11:30:00.766 [main] INFO  c.a.a.service.impl.AlertServiceImpl - 新建告警: id=51, fingerprint=fp-wide, severity=SSSSSSSSSSSSSSSS, status=FIRING
+2026-12-28 11:30:00.766 [main] INFO  c.a.a.service.impl.AlertServiceImpl - 自动诊断任务已就绪（新建或复用已有活跃任务）: alertId=51
+2026-12-28 11:30:00.770 [main] INFO  c.a.a.service.impl.AlertServiceImpl - 新建告警: id=13, fingerprint=fp-3, severity=WARN, status=FIRING
+2026-12-28 11:30:00.772 [main] INFO  c.a.a.service.impl.AlertServiceImpl - 新建告警: id=12, fingerprint=fp-2, severity=WARN, status=RESOLVED
+2026-12-28 11:30:00.776 [main] WARN  c.a.a.service.impl.AlertServiceImpl - 字段超长已截断: originalLength=40, maxLength=16, prefix=SSSSSSSSSSSSSSSS
+2026-12-28 11:30:00.776 [main] WARN  c.a.a.service.impl.AlertServiceImpl - 字段超长已截断: originalLength=3000, maxLength=1024, prefix=dddddddddddddddddddddddddddddddd
+2026-12-28 11:30:00.776 [main] WARN  c.a.a.service.impl.AlertServiceImpl - 字段超长已截断: originalLength=400, maxLength=256, prefix=nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn
+2026-12-28 11:30:00.777 [main] INFO  c.a.a.service.impl.AlertServiceImpl - 更新告警: id=61, fingerprint=, status=FIRING, transitionedToFiring=false
+2026-12-28 11:30:00.784 [main] INFO  c.a.a.service.impl.AlertServiceImpl - 更新告警: id=42, fingerprint=, status=FIRING, transitionedToFiring=true
+2026-12-28 11:30:00.784 [main] INFO  c.a.a.service.impl.AlertServiceImpl - 自动诊断任务已就绪（新建或复用已有活跃任务）: alertId=42
+[INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.101 s - in com.aiops.assistant.service.impl.AlertServiceImplDiagnosisPersistenceTest
+[INFO] Running com.aiops.assistant.service.impl.DashboardServiceImplTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.037 s - in com.aiops.assistant.service.impl.DashboardServiceImplTest
+[INFO] Running com.aiops.assistant.service.impl.DiagnosisHistoryVisibilityTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.036 s - in com.aiops.assistant.service.impl.DiagnosisHistoryVisibilityTest
+[INFO] Running com.aiops.assistant.service.impl.DiagnosisResultRecoverySchedulerTest
+2026-12-28 11:30:00.905 [main] WARN  c.a.a.s.i.DiagnosisResultRecoveryScheduler - 诊断任务 RUNNING 超时，重置 PENDING: id=5, attempts=1, nextRetry=2026-12-28T11:30:30.905
+2026-12-28 11:30:00.908 [main] WARN  c.a.a.s.i.DiagnosisResultRecoveryScheduler - 诊断任务 RUNNING 超时且达到最大次数，标记 FAILED: id=6, attempts=3
+2026-12-28 11:30:00.911 [main] WARN  c.a.a.s.i.DiagnosisResultRecoveryScheduler - 诊断任务达到最大执行次数，标记 FAILED: id=7, attempts=3
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.036 s - in com.aiops.assistant.service.impl.DiagnosisResultRecoverySchedulerTest
+[INFO] Running com.aiops.assistant.service.impl.DiagnosisServiceImplTest
+2026-12-28 11:30:00.917 [main] INFO  c.a.a.s.impl.DiagnosisServiceImpl - AI 诊断成功: id=1, model=qwen-plus, ms=0, promptTokens=520, completionTokens=180, rag=false
+2026-12-28 11:30:00.920 [main] INFO  c.a.a.s.impl.DiagnosisServiceImpl - AI 诊断成功: id=1, model=qwen-plus, ms=0, promptTokens=null, completionTokens=null, rag=false
+2026-12-28 11:30:00.926 [main] WARN  c.a.a.s.impl.DiagnosisServiceImpl - AI 诊断失败: id=1, alert=9, retryable=false, err=AI 诊断结果格式异常，请稍后重试, ms=0
+com.aiops.assistant.common.AiException: AI 诊断结果格式异常，请稍后重试
+	at com.aiops.assistant.service.impl.DiagnosisServiceImpl.executeDiagnosis(DiagnosisServiceImpl.java:234)
+	at com.aiops.assistant.service.impl.DiagnosisServiceImplTest.invalidResponseAiException_isNotRetryable(DiagnosisServiceImplTest.java:252)
+	at sun.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at sun.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:62)
+	at sun.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.lang.reflect.Method.invoke(Method.java:498)
+	at org.junit.platform.commons.util.ReflectionUtils.invokeMethod(ReflectionUtils.java:725)
+	at org.junit.jupiter.engine.execution.MethodInvocation.proceed(MethodInvocation.java:60)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$ValidatingInvocation.proceed(InvocationInterceptorChain.java:131)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.intercept(TimeoutExtension.java:149)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestableMethod(TimeoutExtension.java:140)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestMethod(TimeoutExtension.java:84)
+	at org.junit.jupiter.engine.execution.ExecutableInvoker$ReflectiveInterceptorCall.lambda$ofVoidMethod$0(ExecutableInvoker.java:115)
+	at org.junit.jupiter.engine.execution.ExecutableInvoker.lambda$invoke$0(ExecutableInvoker.java:105)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$InterceptedInvocation.proceed(InvocationInterceptorChain.java:106)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.proceed(InvocationInterceptorChain.java:64)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.chainAndInvoke(InvocationInterceptorChain.java:45)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.invoke(InvocationInterceptorChain.java:37)
+	at org.junit.jupiter.engine.execution.ExecutableInvoker.invoke(ExecutableInvoker.java:104)
+	at org.junit.jupiter.engine.execution.ExecutableInvoker.invoke(ExecutableInvoker.java:98)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.lambda$invokeTestMethod$7(TestMethodTestDescriptor.java:214)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.invokeTestMethod(TestMethodTestDescriptor.java:210)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:135)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:66)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:151)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95)
+	at java.util.ArrayList.forEach(ArrayList.java:1259)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:41)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:155)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95)
+	at java.util.ArrayList.forEach(ArrayList.java:1259)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:41)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:155)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.submit(SameThreadHierarchicalTestExecutorService.java:35)
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestExecutor.execute(HierarchicalTestExecutor.java:57)
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestEngine.execute(HierarchicalTestEngine.java:54)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:220)
+	at org.junit.platform.launcher.core.DefaultLauncher.lambda$execute$6(DefaultLauncher.java:188)
+	at org.junit.platform.launcher.core.DefaultLauncher.withInterceptedStreams(DefaultLauncher.java:202)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:181)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:128)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invokeAllTests(JUnitPlatformProvider.java:150)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invoke(JUnitPlatformProvider.java:124)
+	at org.apache.maven.surefire.booter.ForkedBooter.invokeProviderInSameClassLoader(ForkedBooter.java:384)
+	at org.apache.maven.surefire.booter.ForkedBooter.runSuitesInProcess(ForkedBooter.java:345)
+	at org.apache.maven.surefire.booter.ForkedBooter.execute(ForkedBooter.java:126)
+	at org.apache.maven.surefire.booter.ForkedBooter.main(ForkedBooter.java:418)
+2026-12-28 11:30:00.931 [main] INFO  c.a.a.s.impl.DiagnosisServiceImpl - 手动诊断任务已就绪（新建或复用已有活跃任务）: alertId=9, diagnosisId=60, status=RUNNING
+2026-12-28 11:30:00.937 [main] WARN  c.a.a.s.impl.DiagnosisServiceImpl - AI 诊断失败: id=1, alert=9, retryable=true, err=AI 服务请求过于频繁，请稍后重试, ms=0
+com.aiops.assistant.common.AiException: AI 服务请求过于频繁，请稍后重试
+	at com.aiops.assistant.service.impl.DiagnosisServiceImpl.executeDiagnosis(DiagnosisServiceImpl.java:234)
+	at com.aiops.assistant.service.impl.DiagnosisServiceImplTest.rateLimitedFailure_respectsRetryAfterAsBackoffFloor(DiagnosisServiceImplTest.java:423)
+	at sun.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at sun.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:62)
+	at sun.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.lang.reflect.Method.invoke(Method.java:498)
+	at org.junit.platform.commons.util.ReflectionUtils.invokeMethod(ReflectionUtils.java:725)
+	at org.junit.jupiter.engine.execution.MethodInvocation.proceed(MethodInvocation.java:60)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$ValidatingInvocation.proceed(InvocationInterceptorChain.java:131)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.intercept(TimeoutExtension.java:149)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestableMethod(TimeoutExtension.java:140)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestMethod(TimeoutExtension.java:84)
+	at org.junit.jupiter.engine.execution.ExecutableInvoker$ReflectiveInterceptorCall.lambda$ofVoidMethod$0(ExecutableInvoker.java:115)
+	at org.junit.jupiter.engine.execution.ExecutableInvoker.lambda$invoke$0(ExecutableInvoker.java:105)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$InterceptedInvocation.proceed(InvocationInterceptorChain.java:106)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.proceed(InvocationInterceptorChain.java:64)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.chainAndInvoke(InvocationInterceptorChain.java:45)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.invoke(InvocationInterceptorChain.java:37)
+	at org.junit.jupiter.engine.execution.ExecutableInvoker.invoke(ExecutableInvoker.java:104)
+	at org.junit.jupiter.engine.execution.ExecutableInvoker.invoke(ExecutableInvoker.java:98)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.lambda$invokeTestMethod$7(TestMethodTestDescriptor.java:214)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.invokeTestMethod(TestMethodTestDescriptor.java:210)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:135)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:66)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:151)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95)
+	at java.util.ArrayList.forEach(ArrayList.java:1259)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:41)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:155)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95)
+	at java.util.ArrayList.forEach(ArrayList.java:1259)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:41)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:155)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.submit(SameThreadHierarchicalTestExecutorService.java:35)
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestExecutor.execute(HierarchicalTestExecutor.java:57)
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestEngine.execute(HierarchicalTestEngine.java:54)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:220)
+	at org.junit.platform.launcher.core.DefaultLauncher.lambda$execute$6(DefaultLauncher.java:188)
+	at org.junit.platform.launcher.core.DefaultLauncher.withInterceptedStreams(DefaultLauncher.java:202)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:181)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:128)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invokeAllTests(JUnitPlatformProvider.java:150)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invoke(JUnitPlatformProvider.java:124)
+	at org.apache.maven.surefire.booter.ForkedBooter.invokeProviderInSameClassLoader(ForkedBooter.java:384)
+	at org.apache.maven.surefire.booter.ForkedBooter.runSuitesInProcess(ForkedBooter.java:345)
+	at org.apache.maven.surefire.booter.ForkedBooter.execute(ForkedBooter.java:126)
+	at org.apache.maven.surefire.booter.ForkedBooter.main(ForkedBooter.java:418)
+2026-12-28 11:30:00.940 [main] WARN  c.a.a.s.impl.DiagnosisServiceImpl - 诊断任务达到最大执行次数，标记 FAILED: id=1
+2026-12-28 11:30:00.941 [main] INFO  c.a.a.s.impl.DiagnosisServiceImpl - 未获得诊断任务执行权，跳过: id=1
+2026-12-28 11:30:00.944 [main] WARN  c.a.a.s.impl.DiagnosisServiceImpl - AI 诊断失败: id=1, alert=9, retryable=false, err=AI 服务未配置：请设置 DASHSCOPE_API_KEY 后重启应用, ms=0
+com.aiops.assistant.common.AiException: AI 服务未配置：请设置 DASHSCOPE_API_KEY 后重启应用
+	at com.aiops.assistant.service.impl.DiagnosisServiceImpl.executeDiagnosis(DiagnosisServiceImpl.java:234)
+	at com.aiops.assistant.service.impl.DiagnosisServiceImplTest.notConfiguredAiException_isNotRetryable(DiagnosisServiceImplTest.java:231)
+	at sun.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at sun.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:62)
+	at sun.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.lang.reflect.Method.invoke(Method.java:498)
+	at org.junit.platform.commons.util.ReflectionUtils.invokeMethod(ReflectionUtils.java:725)
+	at org.junit.jupiter.engine.execution.MethodInvocation.proceed(MethodInvocation.java:60)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$ValidatingInvocation.proceed(InvocationInterceptorChain.java:131)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.intercept(TimeoutExtension.java:149)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestableMethod(TimeoutExtension.java:140)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestMethod(TimeoutExtension.java:84)
+	at org.junit.jupiter.engine.execution.ExecutableInvoker$ReflectiveInterceptorCall.lambda$ofVoidMethod$0(ExecutableInvoker.java:115)
+	at org.junit.jupiter.engine.execution.ExecutableInvoker.lambda$invoke$0(ExecutableInvoker.java:105)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$InterceptedInvocation.proceed(InvocationInterceptorChain.java:106)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.proceed(InvocationInterceptorChain.java:64)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.chainAndInvoke(InvocationInterceptorChain.java:45)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.invoke(InvocationInterceptorChain.java:37)
+	at org.junit.jupiter.engine.execution.ExecutableInvoker.invoke(ExecutableInvoker.java:104)
+	at org.junit.jupiter.engine.execution.ExecutableInvoker.invoke(ExecutableInvoker.java:98)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.lambda$invokeTestMethod$7(TestMethodTestDescriptor.java:214)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.invokeTestMethod(TestMethodTestDescriptor.java:210)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:135)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:66)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:151)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95)
+	at java.util.ArrayList.forEach(ArrayList.java:1259)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:41)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:155)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95)
+	at java.util.ArrayList.forEach(ArrayList.java:1259)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:41)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:155)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.submit(SameThreadHierarchicalTestExecutorService.java:35)
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestExecutor.execute(HierarchicalTestExecutor.java:57)
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestEngine.execute(HierarchicalTestEngine.java:54)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:220)
+	at org.junit.platform.launcher.core.DefaultLauncher.lambda$execute$6(DefaultLauncher.java:188)
+	at org.junit.platform.launcher.core.DefaultLauncher.withInterceptedStreams(DefaultLauncher.java:202)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:181)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:128)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invokeAllTests(JUnitPlatformProvider.java:150)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invoke(JUnitPlatformProvider.java:124)
+	at org.apache.maven.surefire.booter.ForkedBooter.invokeProviderInSameClassLoader(ForkedBooter.java:384)
+	at org.apache.maven.surefire.booter.ForkedBooter.runSuitesInProcess(ForkedBooter.java:345)
+	at org.apache.maven.surefire.booter.ForkedBooter.execute(ForkedBooter.java:126)
+	at org.apache.maven.surefire.booter.ForkedBooter.main(ForkedBooter.java:418)
+2026-12-28 11:30:00.950 [main] WARN  c.a.a.s.impl.DiagnosisServiceImpl - 诊断结果被丢弃：claim_token 已失效或任务已被接管（不覆盖新结果）: id=1
+2026-12-28 11:30:00.953 [main] INFO  c.a.a.s.impl.DiagnosisServiceImpl - 手动诊断任务已就绪（新建或复用已有活跃任务）: alertId=9, diagnosisId=50, status=RUNNING
+2026-12-28 11:30:00.958 [main] INFO  c.a.a.s.impl.DiagnosisServiceImpl - AI 诊断成功: id=1, model=qwen-plus, ms=0, promptTokens=null, completionTokens=null, rag=false
+2026-12-28 11:30:00.962 [main] WARN  c.a.a.s.impl.DiagnosisServiceImpl - AI 诊断失败: id=1, alert=9, retryable=false, err=AI 服务鉴权失败，请检查服务端密钥配置, ms=0
+com.aiops.assistant.common.AiException: AI 服务鉴权失败，请检查服务端密钥配置
+	at com.aiops.assistant.service.impl.DiagnosisServiceImpl.executeDiagnosis(DiagnosisServiceImpl.java:234)
+	at com.aiops.assistant.service.impl.DiagnosisServiceImplTest.authFailureAiException_isNotRetryable(DiagnosisServiceImplTest.java:211)
+	at sun.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at sun.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:62)
+	at sun.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.lang.reflect.Method.invoke(Method.java:498)
+	at org.junit.platform.commons.util.ReflectionUtils.invokeMethod(ReflectionUtils.java:725)
+	at org.junit.jupiter.engine.execution.MethodInvocation.proceed(MethodInvocation.java:60)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$ValidatingInvocation.proceed(InvocationInterceptorChain.java:131)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.intercept(TimeoutExtension.java:149)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestableMethod(TimeoutExtension.java:140)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestMethod(TimeoutExtension.java:84)
+	at org.junit.jupiter.engine.execution.ExecutableInvoker$ReflectiveInterceptorCall.lambda$ofVoidMethod$0(ExecutableInvoker.java:115)
+	at org.junit.jupiter.engine.execution.ExecutableInvoker.lambda$invoke$0(ExecutableInvoker.java:105)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$InterceptedInvocation.proceed(InvocationInterceptorChain.java:106)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.proceed(InvocationInterceptorChain.java:64)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.chainAndInvoke(InvocationInterceptorChain.java:45)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.invoke(InvocationInterceptorChain.java:37)
+	at org.junit.jupiter.engine.execution.ExecutableInvoker.invoke(ExecutableInvoker.java:104)
+	at org.junit.jupiter.engine.execution.ExecutableInvoker.invoke(ExecutableInvoker.java:98)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.lambda$invokeTestMethod$7(TestMethodTestDescriptor.java:214)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.invokeTestMethod(TestMethodTestDescriptor.java:210)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:135)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:66)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:151)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95)
+	at java.util.ArrayList.forEach(ArrayList.java:1259)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:41)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:155)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95)
+	at java.util.ArrayList.forEach(ArrayList.java:1259)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:41)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:155)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.submit(SameThreadHierarchicalTestExecutorService.java:35)
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestExecutor.execute(HierarchicalTestExecutor.java:57)
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestEngine.execute(HierarchicalTestEngine.java:54)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:220)
+	at org.junit.platform.launcher.core.DefaultLauncher.lambda$execute$6(DefaultLauncher.java:188)
+	at org.junit.platform.launcher.core.DefaultLauncher.withInterceptedStreams(DefaultLauncher.java:202)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:181)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:128)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invokeAllTests(JUnitPlatformProvider.java:150)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invoke(JUnitPlatformProvider.java:124)
+	at org.apache.maven.surefire.booter.ForkedBooter.invokeProviderInSameClassLoader(ForkedBooter.java:384)
+	at org.apache.maven.surefire.booter.ForkedBooter.runSuitesInProcess(ForkedBooter.java:345)
+	at org.apache.maven.surefire.booter.ForkedBooter.execute(ForkedBooter.java:126)
+	at org.apache.maven.surefire.booter.ForkedBooter.main(ForkedBooter.java:418)
+2026-12-28 11:30:00.966 [main] WARN  c.a.a.s.impl.DiagnosisServiceImpl - AI 诊断失败: id=1, alert=9, retryable=true, err=AI 服务暂时不可用，请稍后重试, ms=0
+com.aiops.assistant.common.AiException: AI 服务暂时不可用，请稍后重试
+	at com.aiops.assistant.service.impl.DiagnosisServiceImpl.executeDiagnosis(DiagnosisServiceImpl.java:234)
+	at com.aiops.assistant.service.impl.DiagnosisServiceImplTest.retryableButExhausted_fallsBackToFinalFailure(DiagnosisServiceImplTest.java:269)
+	at sun.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at sun.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:62)
+	at sun.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.lang.reflect.Method.invoke(Method.java:498)
+	at org.junit.platform.commons.util.ReflectionUtils.invokeMethod(ReflectionUtils.java:725)
+	at org.junit.jupiter.engine.execution.MethodInvocation.proceed(MethodInvocation.java:60)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$ValidatingInvocation.proceed(InvocationInterceptorChain.java:131)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.intercept(TimeoutExtension.java:149)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestableMethod(TimeoutExtension.java:140)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestMethod(TimeoutExtension.java:84)
+	at org.junit.jupiter.engine.execution.ExecutableInvoker$ReflectiveInterceptorCall.lambda$ofVoidMethod$0(ExecutableInvoker.java:115)
+	at org.junit.jupiter.engine.execution.ExecutableInvoker.lambda$invoke$0(ExecutableInvoker.java:105)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$InterceptedInvocation.proceed(InvocationInterceptorChain.java:106)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.proceed(InvocationInterceptorChain.java:64)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.chainAndInvoke(InvocationInterceptorChain.java:45)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.invoke(InvocationInterceptorChain.java:37)
+	at org.junit.jupiter.engine.execution.ExecutableInvoker.invoke(ExecutableInvoker.java:104)
+	at org.junit.jupiter.engine.execution.ExecutableInvoker.invoke(ExecutableInvoker.java:98)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.lambda$invokeTestMethod$7(TestMethodTestDescriptor.java:214)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.invokeTestMethod(TestMethodTestDescriptor.java:210)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:135)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:66)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:151)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95)
+	at java.util.ArrayList.forEach(ArrayList.java:1259)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:41)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:155)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95)
+	at java.util.ArrayList.forEach(ArrayList.java:1259)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:41)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:155)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.submit(SameThreadHierarchicalTestExecutorService.java:35)
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestExecutor.execute(HierarchicalTestExecutor.java:57)
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestEngine.execute(HierarchicalTestEngine.java:54)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:220)
+	at org.junit.platform.launcher.core.DefaultLauncher.lambda$execute$6(DefaultLauncher.java:188)
+	at org.junit.platform.launcher.core.DefaultLauncher.withInterceptedStreams(DefaultLauncher.java:202)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:181)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:128)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invokeAllTests(JUnitPlatformProvider.java:150)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invoke(JUnitPlatformProvider.java:124)
+	at org.apache.maven.surefire.booter.ForkedBooter.invokeProviderInSameClassLoader(ForkedBooter.java:384)
+	at org.apache.maven.surefire.booter.ForkedBooter.runSuitesInProcess(ForkedBooter.java:345)
+	at org.apache.maven.surefire.booter.ForkedBooter.execute(ForkedBooter.java:126)
+	at org.apache.maven.surefire.booter.ForkedBooter.main(ForkedBooter.java:418)
+2026-12-28 11:30:00.969 [main] INFO  c.a.a.s.impl.DiagnosisServiceImpl - 未获得诊断任务执行权，跳过: id=1
+2026-12-28 11:30:00.973 [main] WARN  c.a.a.s.impl.DiagnosisServiceImpl - AI 诊断失败: id=1, alert=9, retryable=true, err=AI 服务请求过于频繁，请稍后重试, ms=0
+com.aiops.assistant.common.AiException: AI 服务请求过于频繁，请稍后重试
+	at com.aiops.assistant.service.impl.DiagnosisServiceImpl.executeDiagnosis(DiagnosisServiceImpl.java:234)
+	at com.aiops.assistant.service.impl.DiagnosisServiceImplTest.rateLimitedAiException_isRetryable(DiagnosisServiceImplTest.java:189)
+	at sun.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at sun.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:62)
+	at sun.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.lang.reflect.Method.invoke(Method.java:498)
+	at org.junit.platform.commons.util.ReflectionUtils.invokeMethod(ReflectionUtils.java:725)
+	at org.junit.jupiter.engine.execution.MethodInvocation.proceed(MethodInvocation.java:60)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$ValidatingInvocation.proceed(InvocationInterceptorChain.java:131)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.intercept(TimeoutExtension.java:149)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestableMethod(TimeoutExtension.java:140)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestMethod(TimeoutExtension.java:84)
+	at org.junit.jupiter.engine.execution.ExecutableInvoker$ReflectiveInterceptorCall.lambda$ofVoidMethod$0(ExecutableInvoker.java:115)
+	at org.junit.jupiter.engine.execution.ExecutableInvoker.lambda$invoke$0(ExecutableInvoker.java:105)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$InterceptedInvocation.proceed(InvocationInterceptorChain.java:106)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.proceed(InvocationInterceptorChain.java:64)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.chainAndInvoke(InvocationInterceptorChain.java:45)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.invoke(InvocationInterceptorChain.java:37)
+	at org.junit.jupiter.engine.execution.ExecutableInvoker.invoke(ExecutableInvoker.java:104)
+	at org.junit.jupiter.engine.execution.ExecutableInvoker.invoke(ExecutableInvoker.java:98)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.lambda$invokeTestMethod$7(TestMethodTestDescriptor.java:214)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.invokeTestMethod(TestMethodTestDescriptor.java:210)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:135)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:66)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:151)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95)
+	at java.util.ArrayList.forEach(ArrayList.java:1259)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:41)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:155)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95)
+	at java.util.ArrayList.forEach(ArrayList.java:1259)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:41)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:155)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.submit(SameThreadHierarchicalTestExecutorService.java:35)
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestExecutor.execute(HierarchicalTestExecutor.java:57)
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestEngine.execute(HierarchicalTestEngine.java:54)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:220)
+	at org.junit.platform.launcher.core.DefaultLauncher.lambda$execute$6(DefaultLauncher.java:188)
+	at org.junit.platform.launcher.core.DefaultLauncher.withInterceptedStreams(DefaultLauncher.java:202)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:181)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:128)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invokeAllTests(JUnitPlatformProvider.java:150)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invoke(JUnitPlatformProvider.java:124)
+	at org.apache.maven.surefire.booter.ForkedBooter.invokeProviderInSameClassLoader(ForkedBooter.java:384)
+	at org.apache.maven.surefire.booter.ForkedBooter.runSuitesInProcess(ForkedBooter.java:345)
+	at org.apache.maven.surefire.booter.ForkedBooter.execute(ForkedBooter.java:126)
+	at org.apache.maven.surefire.booter.ForkedBooter.main(ForkedBooter.java:418)
+2026-12-28 11:30:00.977 [main] WARN  c.a.a.s.impl.DiagnosisServiceImpl - AI 诊断失败: id=1, alert=9, retryable=true, err=AI 模型调用超时，请稍后重试, ms=0
+com.aiops.assistant.common.AiException: AI 模型调用超时，请稍后重试
+	at com.aiops.assistant.service.impl.DiagnosisServiceImpl.executeDiagnosis(DiagnosisServiceImpl.java:234)
+	at com.aiops.assistant.service.impl.DiagnosisServiceImplTest.retryableFailure_returnsToPendingWithFutureBackoff(DiagnosisServiceImplTest.java:151)
+	at sun.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at sun.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:62)
+	at sun.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.lang.reflect.Method.invoke(Method.java:498)
+	at org.junit.platform.commons.util.ReflectionUtils.invokeMethod(ReflectionUtils.java:725)
+	at org.junit.jupiter.engine.execution.MethodInvocation.proceed(MethodInvocation.java:60)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$ValidatingInvocation.proceed(InvocationInterceptorChain.java:131)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.intercept(TimeoutExtension.java:149)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestableMethod(TimeoutExtension.java:140)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestMethod(TimeoutExtension.java:84)
+	at org.junit.jupiter.engine.execution.ExecutableInvoker$ReflectiveInterceptorCall.lambda$ofVoidMethod$0(ExecutableInvoker.java:115)
+	at org.junit.jupiter.engine.execution.ExecutableInvoker.lambda$invoke$0(ExecutableInvoker.java:105)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$InterceptedInvocation.proceed(InvocationInterceptorChain.java:106)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.proceed(InvocationInterceptorChain.java:64)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.chainAndInvoke(InvocationInterceptorChain.java:45)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.invoke(InvocationInterceptorChain.java:37)
+	at org.junit.jupiter.engine.execution.ExecutableInvoker.invoke(ExecutableInvoker.java:104)
+	at org.junit.jupiter.engine.execution.ExecutableInvoker.invoke(ExecutableInvoker.java:98)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.lambda$invokeTestMethod$7(TestMethodTestDescriptor.java:214)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.invokeTestMethod(TestMethodTestDescriptor.java:210)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:135)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:66)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:151)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95)
+	at java.util.ArrayList.forEach(ArrayList.java:1259)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:41)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:155)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95)
+	at java.util.ArrayList.forEach(ArrayList.java:1259)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:41)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:155)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.submit(SameThreadHierarchicalTestExecutorService.java:35)
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestExecutor.execute(HierarchicalTestExecutor.java:57)
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestEngine.execute(HierarchicalTestEngine.java:54)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:220)
+	at org.junit.platform.launcher.core.DefaultLauncher.lambda$execute$6(DefaultLauncher.java:188)
+	at org.junit.platform.launcher.core.DefaultLauncher.withInterceptedStreams(DefaultLauncher.java:202)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:181)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:128)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invokeAllTests(JUnitPlatformProvider.java:150)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invoke(JUnitPlatformProvider.java:124)
+	at org.apache.maven.surefire.booter.ForkedBooter.invokeProviderInSameClassLoader(ForkedBooter.java:384)
+	at org.apache.maven.surefire.booter.ForkedBooter.runSuitesInProcess(ForkedBooter.java:345)
+	at org.apache.maven.surefire.booter.ForkedBooter.execute(ForkedBooter.java:126)
+	at org.apache.maven.surefire.booter.ForkedBooter.main(ForkedBooter.java:418)
+2026-12-28 11:30:00.979 [main] INFO  c.a.a.s.impl.DiagnosisServiceImpl - AI 诊断成功: id=1, model=qwen-plus, ms=0, promptTokens=null, completionTokens=null, rag=false
+2026-12-28 11:30:00.981 [main] INFO  c.a.a.s.impl.DiagnosisServiceImpl - AI 诊断成功: id=1, model=qwen-plus, ms=0, promptTokens=null, completionTokens=null, rag=false
+2026-12-28 11:30:00.985 [main] WARN  c.a.a.s.impl.DiagnosisServiceImpl - 诊断失败结果被丢弃：claim_token 已失效或任务已被接管（不覆盖新状态）: id=1
+2026-12-28 11:30:00.986 [main] WARN  c.a.a.s.impl.DiagnosisServiceImpl - AI 诊断失败: id=1, alert=9, retryable=true, err=AI 模型调用超时，请稍后重试, ms=0
+com.aiops.assistant.common.AiException: AI 模型调用超时，请稍后重试
+	at com.aiops.assistant.service.impl.DiagnosisServiceImpl.executeDiagnosis(DiagnosisServiceImpl.java:234)
+	at com.aiops.assistant.service.impl.DiagnosisServiceImplTest.staleWorkerFailure_doesNotOverwriteNewSuccess(DiagnosisServiceImplTest.java:287)
+	at sun.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at sun.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:62)
+	at sun.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.lang.reflect.Method.invoke(Method.java:498)
+	at org.junit.platform.commons.util.ReflectionUtils.invokeMethod(ReflectionUtils.java:725)
+	at org.junit.jupiter.engine.execution.MethodInvocation.proceed(MethodInvocation.java:60)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$ValidatingInvocation.proceed(InvocationInterceptorChain.java:131)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.intercept(TimeoutExtension.java:149)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestableMethod(TimeoutExtension.java:140)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestMethod(TimeoutExtension.java:84)
+	at org.junit.jupiter.engine.execution.ExecutableInvoker$ReflectiveInterceptorCall.lambda$ofVoidMethod$0(ExecutableInvoker.java:115)
+	at org.junit.jupiter.engine.execution.ExecutableInvoker.lambda$invoke$0(ExecutableInvoker.java:105)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$InterceptedInvocation.proceed(InvocationInterceptorChain.java:106)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.proceed(InvocationInterceptorChain.java:64)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.chainAndInvoke(InvocationInterceptorChain.java:45)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.invoke(InvocationInterceptorChain.java:37)
+	at org.junit.jupiter.engine.execution.ExecutableInvoker.invoke(ExecutableInvoker.java:104)
+	at org.junit.jupiter.engine.execution.ExecutableInvoker.invoke(ExecutableInvoker.java:98)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.lambda$invokeTestMethod$7(TestMethodTestDescriptor.java:214)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.invokeTestMethod(TestMethodTestDescriptor.java:210)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:135)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:66)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:151)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95)
+	at java.util.ArrayList.forEach(ArrayList.java:1259)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:41)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:155)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95)
+	at java.util.ArrayList.forEach(ArrayList.java:1259)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:41)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:155)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.submit(SameThreadHierarchicalTestExecutorService.java:35)
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestExecutor.execute(HierarchicalTestExecutor.java:57)
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestEngine.execute(HierarchicalTestEngine.java:54)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:220)
+	at org.junit.platform.launcher.core.DefaultLauncher.lambda$execute$6(DefaultLauncher.java:188)
+	at org.junit.platform.launcher.core.DefaultLauncher.withInterceptedStreams(DefaultLauncher.java:202)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:181)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:128)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invokeAllTests(JUnitPlatformProvider.java:150)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invoke(JUnitPlatformProvider.java:124)
+	at org.apache.maven.surefire.booter.ForkedBooter.invokeProviderInSameClassLoader(ForkedBooter.java:384)
+	at org.apache.maven.surefire.booter.ForkedBooter.runSuitesInProcess(ForkedBooter.java:345)
+	at org.apache.maven.surefire.booter.ForkedBooter.execute(ForkedBooter.java:126)
+	at org.apache.maven.surefire.booter.ForkedBooter.main(ForkedBooter.java:418)
+2026-12-28 11:30:00.988 [main] INFO  c.a.a.s.impl.DiagnosisServiceImpl - AI 诊断成功: id=1, model=qwen-plus, ms=0, promptTokens=null, completionTokens=null, rag=false
+2026-12-28 11:30:00.991 [main] WARN  c.a.a.s.impl.DiagnosisServiceImpl - AI 诊断失败: id=1, alert=9, retryable=false, err=invalid 422 param, ms=0
+java.lang.IllegalArgumentException: invalid 422 param
+	at com.aiops.assistant.service.impl.DiagnosisServiceImpl.executeDiagnosis(DiagnosisServiceImpl.java:234)
+	at com.aiops.assistant.service.impl.DiagnosisServiceImplTest.permanentFailure_marksFailedWithoutRetry(DiagnosisServiceImplTest.java:169)
+	at sun.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at sun.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:62)
+	at sun.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.lang.reflect.Method.invoke(Method.java:498)
+	at org.junit.platform.commons.util.ReflectionUtils.invokeMethod(ReflectionUtils.java:725)
+	at org.junit.jupiter.engine.execution.MethodInvocation.proceed(MethodInvocation.java:60)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$ValidatingInvocation.proceed(InvocationInterceptorChain.java:131)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.intercept(TimeoutExtension.java:149)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestableMethod(TimeoutExtension.java:140)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestMethod(TimeoutExtension.java:84)
+	at org.junit.jupiter.engine.execution.ExecutableInvoker$ReflectiveInterceptorCall.lambda$ofVoidMethod$0(ExecutableInvoker.java:115)
+	at org.junit.jupiter.engine.execution.ExecutableInvoker.lambda$invoke$0(ExecutableInvoker.java:105)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$InterceptedInvocation.proceed(InvocationInterceptorChain.java:106)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.proceed(InvocationInterceptorChain.java:64)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.chainAndInvoke(InvocationInterceptorChain.java:45)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.invoke(InvocationInterceptorChain.java:37)
+	at org.junit.jupiter.engine.execution.ExecutableInvoker.invoke(ExecutableInvoker.java:104)
+	at org.junit.jupiter.engine.execution.ExecutableInvoker.invoke(ExecutableInvoker.java:98)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.lambda$invokeTestMethod$7(TestMethodTestDescriptor.java:214)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.invokeTestMethod(TestMethodTestDescriptor.java:210)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:135)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:66)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:151)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95)
+	at java.util.ArrayList.forEach(ArrayList.java:1259)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:41)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:155)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95)
+	at java.util.ArrayList.forEach(ArrayList.java:1259)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:41)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:155)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.submit(SameThreadHierarchicalTestExecutorService.java:35)
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestExecutor.execute(HierarchicalTestExecutor.java:57)
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestEngine.execute(HierarchicalTestEngine.java:54)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:220)
+	at org.junit.platform.launcher.core.DefaultLauncher.lambda$execute$6(DefaultLauncher.java:188)
+	at org.junit.platform.launcher.core.DefaultLauncher.withInterceptedStreams(DefaultLauncher.java:202)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:181)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:128)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invokeAllTests(JUnitPlatformProvider.java:150)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invoke(JUnitPlatformProvider.java:124)
+	at org.apache.maven.surefire.booter.ForkedBooter.invokeProviderInSameClassLoader(ForkedBooter.java:384)
+	at org.apache.maven.surefire.booter.ForkedBooter.runSuitesInProcess(ForkedBooter.java:345)
+	at org.apache.maven.surefire.booter.ForkedBooter.execute(ForkedBooter.java:126)
+	at org.apache.maven.surefire.booter.ForkedBooter.main(ForkedBooter.java:418)
+[INFO] Tests run: 21, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.078 s - in com.aiops.assistant.service.impl.DiagnosisServiceImplTest
+[INFO] Running com.aiops.assistant.service.impl.EmbeddingServiceImplTest
+2026-12-28 11:30:01.033 [main] WARN  c.a.a.s.impl.EmbeddingServiceImpl - Embedding 服务鉴权失败: status=401
+2026-12-28 11:30:01.040 [main] WARN  c.a.a.s.impl.EmbeddingServiceImpl - Embedding 服务鉴权失败: status=403
+2026-12-28 11:30:01.044 [main] WARN  c.a.a.s.impl.EmbeddingServiceImpl - Embedding 服务请求异常: status=500
+2026-12-28 11:30:01.049 [main] WARN  c.a.a.s.impl.EmbeddingServiceImpl - Embedding 服务限流: status=429, retryAfterMs=10000
+2026-12-28 11:30:01.072 [main] WARN  c.a.a.s.impl.EmbeddingServiceImpl - Embedding 服务调用超时: connectTimeout=5000ms, readTimeout=60000ms
+2026-12-28 11:30:01.086 [main] WARN  c.a.a.s.impl.EmbeddingServiceImpl - Embedding 响应校验失败: embedding 缺失或维度不匹配
+2026-12-28 11:30:01.089 [main] WARN  c.a.a.s.impl.EmbeddingServiceImpl - Embedding 响应校验失败: data 缺失或数量不匹配
+[INFO] Tests run: 14, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.095 s - in com.aiops.assistant.service.impl.EmbeddingServiceImplTest
+[INFO] Running com.aiops.assistant.service.impl.IncidentReconciliationSchedulerTest
+2026-12-28 11:30:01.120 [main] ERROR c.a.a.s.i.IncidentReconciliationScheduler - 对账补聚合失败: alertId=11, error=db hiccup
+java.lang.IllegalStateException: db hiccup
+	at com.aiops.assistant.service.impl.IncidentReconciliationScheduler.reconcile(IncidentReconciliationScheduler.java:65)
+	at com.aiops.assistant.service.impl.IncidentReconciliationSchedulerTest.oneFailureDoesNotAbortTheRestOfTheBatch(IncidentReconciliationSchedulerTest.java:78)
+	at sun.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at sun.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:62)
+	at sun.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.lang.reflect.Method.invoke(Method.java:498)
+	at org.junit.platform.commons.util.ReflectionUtils.invokeMethod(ReflectionUtils.java:725)
+	at org.junit.jupiter.engine.execution.MethodInvocation.proceed(MethodInvocation.java:60)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$ValidatingInvocation.proceed(InvocationInterceptorChain.java:131)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.intercept(TimeoutExtension.java:149)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestableMethod(TimeoutExtension.java:140)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestMethod(TimeoutExtension.java:84)
+	at org.junit.jupiter.engine.execution.ExecutableInvoker$ReflectiveInterceptorCall.lambda$ofVoidMethod$0(ExecutableInvoker.java:115)
+	at org.junit.jupiter.engine.execution.ExecutableInvoker.lambda$invoke$0(ExecutableInvoker.java:105)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$InterceptedInvocation.proceed(InvocationInterceptorChain.java:106)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.proceed(InvocationInterceptorChain.java:64)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.chainAndInvoke(InvocationInterceptorChain.java:45)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.invoke(InvocationInterceptorChain.java:37)
+	at org.junit.jupiter.engine.execution.ExecutableInvoker.invoke(ExecutableInvoker.java:104)
+	at org.junit.jupiter.engine.execution.ExecutableInvoker.invoke(ExecutableInvoker.java:98)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.lambda$invokeTestMethod$7(TestMethodTestDescriptor.java:214)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.invokeTestMethod(TestMethodTestDescriptor.java:210)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:135)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:66)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:151)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95)
+	at java.util.ArrayList.forEach(ArrayList.java:1259)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:41)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:155)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95)
+	at java.util.ArrayList.forEach(ArrayList.java:1259)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:41)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:155)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.submit(SameThreadHierarchicalTestExecutorService.java:35)
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestExecutor.execute(HierarchicalTestExecutor.java:57)
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestEngine.execute(HierarchicalTestEngine.java:54)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:220)
+	at org.junit.platform.launcher.core.DefaultLauncher.lambda$execute$6(DefaultLauncher.java:188)
+	at org.junit.platform.launcher.core.DefaultLauncher.withInterceptedStreams(DefaultLauncher.java:202)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:181)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:128)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invokeAllTests(JUnitPlatformProvider.java:150)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invoke(JUnitPlatformProvider.java:124)
+	at org.apache.maven.surefire.booter.ForkedBooter.invokeProviderInSameClassLoader(ForkedBooter.java:384)
+	at org.apache.maven.surefire.booter.ForkedBooter.runSuitesInProcess(ForkedBooter.java:345)
+	at org.apache.maven.surefire.booter.ForkedBooter.execute(ForkedBooter.java:126)
+	at org.apache.maven.surefire.booter.ForkedBooter.main(ForkedBooter.java:418)
+2026-12-28 11:30:01.121 [main] INFO  c.a.a.s.i.IncidentReconciliationScheduler - Incident 对账完成: 补聚合=1, 重开=0, 自动关闭=0
+2026-12-28 11:30:01.123 [main] INFO  c.a.a.s.i.IncidentReconciliationScheduler - Incident 对账完成: 补聚合=1, 重开=2, 自动关闭=1
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.032 s - in com.aiops.assistant.service.impl.IncidentReconciliationSchedulerTest
+[INFO] Running com.aiops.assistant.service.impl.IncidentReliabilityTest
+2026-12-28 11:30:01.130 [main] INFO  c.a.a.s.impl.IncidentServiceImpl - 告警 11 重新 firing，原 Incident 7 状态为 CLOSED，改为新建 Incident
+2026-12-28 11:30:01.130 [main] INFO  c.a.a.s.impl.IncidentServiceImpl - 新建 Incident 8（service=order-service），绑定告警 11
+2026-12-28 11:30:01.132 [main] WARN  c.a.a.s.impl.IncidentServiceImpl - 告警 11 的 Incident 关联指向不存在的记录，清理后重新聚合
+2026-12-28 11:30:01.133 [main] INFO  c.a.a.s.impl.IncidentServiceImpl - 新建 Incident 21（service=order-service），绑定告警 11
+2026-12-28 11:30:01.136 [main] INFO  c.a.a.s.impl.IncidentServiceImpl - Incident 7 自动关闭（所有关联告警已恢复）
+2026-12-28 11:30:01.136 [main] DEBUG c.a.a.s.impl.IncidentServiceImpl - 告警 11 已关联活动 Incident 7，跳过聚合
+2026-12-28 11:30:01.139 [main] INFO  c.a.a.s.impl.IncidentServiceImpl - 告警 11 重新 firing，Incident 7 由 RESOLVED 重新打开
+2026-12-28 11:30:01.141 [main] INFO  c.a.a.s.impl.IncidentServiceImpl - Incident 7 由对账任务自动关闭（无活跃告警）
+2026-12-28 11:30:01.146 [main] DEBUG c.a.a.s.impl.IncidentServiceImpl - Incident 7 当前状态 RESOLVED，忽略重复的恢复事件
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.018 s - in com.aiops.assistant.service.impl.IncidentReliabilityTest
+[INFO] Running com.aiops.assistant.service.impl.IncidentServiceImplTest
+2026-12-28 11:30:01.149 [main] INFO  c.a.a.s.impl.IncidentServiceImpl - Incident 9 自动关闭（所有关联告警已恢复）
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.001 s - in com.aiops.assistant.service.impl.IncidentServiceImplTest
+[INFO] Running com.aiops.assistant.service.impl.KnowledgeIndexRecoverySchedulerTest
+2026-12-28 11:30:01.206 [main] DEBUG c.a.a.s.i.KnowledgeIndexRecoveryScheduler - 索引任务已不在 RUNNING 超时态，跳过恢复: taskId=2
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.051 s - in com.aiops.assistant.service.impl.KnowledgeIndexRecoverySchedulerTest
+[INFO] Running com.aiops.assistant.service.impl.KnowledgeIndexServiceImplTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.043 s - in com.aiops.assistant.service.impl.KnowledgeIndexServiceImplTest
+[INFO] Running com.aiops.assistant.service.impl.KnowledgeIndexWorkerTest
+2026-12-28 11:30:01.286 [main] WARN  c.a.a.s.impl.KnowledgeIndexWorker - 索引任务处理失败，taskId=11, error=IndexProcessingException: 文档分块数量超过上限（最大 1）
+2026-12-28 11:30:01.297 [main] WARN  c.a.a.s.impl.KnowledgeIndexWorker - 索引清理任务处理失败，taskId=51, stage=CLEANUP, error=RagException: Qdrant 暂不可用
+2026-12-28 11:30:01.305 [main] WARN  c.a.a.s.impl.KnowledgeIndexWorker - 向量删除任务处理失败，taskId=61, error=RagException: Qdrant 暂不可用
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.052 s - in com.aiops.assistant.service.impl.KnowledgeIndexWorkerTest
+[INFO] Running com.aiops.assistant.service.impl.KnowledgeSearchServiceImplTest
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.014 s - in com.aiops.assistant.service.impl.KnowledgeSearchServiceImplTest
+[INFO] Running com.aiops.assistant.service.impl.MarkdownChunkingServiceImplTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.01 s - in com.aiops.assistant.service.impl.MarkdownChunkingServiceImplTest
+[INFO] Running com.aiops.assistant.service.impl.QdrantServiceImplTest
+2026-12-28 11:30:01.465 [main] WARN  c.a.a.service.impl.QdrantServiceImpl - Qdrant 连接失败: operation=搜索向量, error=ResourceAccessException
+2026-12-28 11:30:01.480 [main] WARN  c.a.a.service.impl.QdrantServiceImpl - Qdrant 响应格式异常: operation=搜索向量
+2026-12-28 11:30:01.504 [main] WARN  c.a.a.service.impl.QdrantServiceImpl - Qdrant 上游请求失败: operation=搜索向量, status=500
+2026-12-28 11:30:01.516 [main] WARN  c.a.a.service.impl.QdrantServiceImpl - Qdrant 响应格式异常: operation=核验集合索引
+[INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.182 s - in com.aiops.assistant.service.impl.QdrantServiceImplTest
+[INFO] 
+[INFO] Results:
+[INFO] 
+[INFO] Tests run: 183, Failures: 0, Errors: 0, Skipped: 0
+[INFO] 
+[INFO] 
+[INFO] --- jar:3.2.2:jar (default-jar) @ aiops-server ---
+[INFO] Building jar: G:\projects\code\aiops-assistant\aiops-server\target\aiops-server.jar
+[INFO] 
+[INFO] --- spring-boot:2.7.18:repackage (repackage) @ aiops-server ---
+[INFO] Replacing main artifact with repackaged archive
+[INFO] 
+[INFO] --- jacoco:0.8.11:prepare-agent-integration (prepare-agent-integration) @ aiops-server ---
+[INFO] failsafeArgLine set to -javaagent:G:\\repos\\maven-repo\\org\\jacoco\\org.jacoco.agent\\0.8.11\\org.jacoco.agent-0.8.11-runtime.jar=destfile=G:\\projects\\code\\aiops-assistant\\aiops-server\\target\\jacoco.exec
+[INFO] 
+[INFO] --- failsafe:2.22.2:integration-test (default) @ aiops-server ---
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running com.aiops.assistant.integration.DiagnosisReliabilityMySqlIT
+11:30:05.099 [main] DEBUG org.springframework.test.context.BootstrapUtils - Instantiating CacheAwareContextLoaderDelegate from class [org.springframework.test.context.cache.DefaultCacheAwareContextLoaderDelegate]
+11:30:05.119 [main] DEBUG org.springframework.test.context.BootstrapUtils - Instantiating BootstrapContext using constructor [public org.springframework.test.context.support.DefaultBootstrapContext(java.lang.Class,org.springframework.test.context.CacheAwareContextLoaderDelegate)]
+11:30:05.185 [main] DEBUG org.springframework.test.context.BootstrapUtils - Instantiating TestContextBootstrapper for test class [com.aiops.assistant.integration.DiagnosisReliabilityMySqlIT] from class [org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTestContextBootstrapper]
+11:30:05.203 [main] INFO org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTestContextBootstrapper - Neither @ContextConfiguration nor @ContextHierarchy found for test class [com.aiops.assistant.integration.DiagnosisReliabilityMySqlIT], using SpringBootContextLoader
+11:30:05.212 [main] DEBUG org.springframework.test.context.support.AbstractContextLoader - Did not detect default resource location for test class [com.aiops.assistant.integration.DiagnosisReliabilityMySqlIT]: class path resource [com/aiops/assistant/integration/DiagnosisReliabilityMySqlIT-context.xml] does not exist
+11:30:05.212 [main] DEBUG org.springframework.test.context.support.AbstractContextLoader - Did not detect default resource location for test class [com.aiops.assistant.integration.DiagnosisReliabilityMySqlIT]: class path resource [com/aiops/assistant/integration/DiagnosisReliabilityMySqlITContext.groovy] does not exist
+11:30:05.212 [main] INFO org.springframework.test.context.support.AbstractContextLoader - Could not detect default resource locations for test class [com.aiops.assistant.integration.DiagnosisReliabilityMySqlIT]: no resource found for suffixes {-context.xml, Context.groovy}.
+11:30:05.213 [main] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils - Could not detect default configuration classes for test class [com.aiops.assistant.integration.DiagnosisReliabilityMySqlIT]: DiagnosisReliabilityMySqlIT does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+11:30:05.319 [main] DEBUG org.springframework.test.context.support.ActiveProfilesUtils - Could not find an 'annotation declaring class' for annotation type [org.springframework.test.context.ActiveProfiles] and class [com.aiops.assistant.integration.DiagnosisReliabilityMySqlIT]
+11:30:05.421 [main] DEBUG org.springframework.context.annotation.ClassPathScanningCandidateComponentProvider - Identified candidate component class: file [G:\projects\code\aiops-assistant\aiops-server\target\classes\com\aiops\assistant\AiopsAssistantApplication.class]
+11:30:05.422 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper - Found @SpringBootConfiguration com.aiops.assistant.AiopsAssistantApplication for test class com.aiops.assistant.integration.DiagnosisReliabilityMySqlIT
+11:30:05.426 [main] DEBUG org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTestContextBootstrapper - @TestExecutionListeners is not present for class [com.aiops.assistant.integration.DiagnosisReliabilityMySqlIT]: using defaults.
+11:30:05.427 [main] INFO org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTestContextBootstrapper - Loaded default TestExecutionListener class names from location [META-INF/spring.factories]: [org.springframework.boot.test.mock.mockito.MockitoTestExecutionListener, org.springframework.boot.test.mock.mockito.ResetMocksTestExecutionListener, org.springframework.boot.test.autoconfigure.restdocs.RestDocsTestExecutionListener, org.springframework.boot.test.autoconfigure.web.client.MockRestServiceServerResetTestExecutionListener, org.springframework.boot.test.autoconfigure.web.servlet.MockMvcPrintOnlyOnFailureTestExecutionListener, org.springframework.boot.test.autoconfigure.web.servlet.WebDriverTestExecutionListener, org.springframework.boot.test.autoconfigure.webservices.client.MockWebServiceServerTestExecutionListener, org.springframework.test.context.web.ServletTestExecutionListener, org.springframework.test.context.support.DirtiesContextBeforeModesTestExecutionListener, org.springframework.test.context.event.ApplicationEventsTestExecutionListener, org.springframework.test.context.support.DependencyInjectionTestExecutionListener, org.springframework.test.context.support.DirtiesContextTestExecutionListener, org.springframework.test.context.transaction.TransactionalTestExecutionListener, org.springframework.test.context.jdbc.SqlScriptsTestExecutionListener, org.springframework.test.context.event.EventPublishingTestExecutionListener]
+11:30:05.457 [main] INFO org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTestContextBootstrapper - Using TestExecutionListeners: [org.springframework.test.context.web.ServletTestExecutionListener@67a6a2d0, org.springframework.test.context.support.DirtiesContextBeforeModesTestExecutionListener@49e0b123, org.springframework.test.context.event.ApplicationEventsTestExecutionListener@2e85e3f1, org.springframework.boot.test.mock.mockito.MockitoTestExecutionListener@195498aa, org.springframework.boot.test.autoconfigure.SpringBootDependencyInjectionTestExecutionListener@4b360972, org.springframework.test.context.support.DirtiesContextTestExecutionListener@793d09e, org.springframework.test.context.transaction.TransactionalTestExecutionListener@68821f6, org.springframework.test.context.jdbc.SqlScriptsTestExecutionListener@3ba46845, org.springframework.test.context.event.EventPublishingTestExecutionListener@40a28bda, org.springframework.boot.test.mock.mockito.ResetMocksTestExecutionListener@592cb470, org.springframework.boot.test.autoconfigure.restdocs.RestDocsTestExecutionListener@1e6cb932, org.springframework.boot.test.autoconfigure.web.client.MockRestServiceServerResetTestExecutionListener@6921cfa, org.springframework.boot.test.autoconfigure.web.servlet.MockMvcPrintOnlyOnFailureTestExecutionListener@523abba9, org.springframework.boot.test.autoconfigure.web.servlet.WebDriverTestExecutionListener@6e090aaa, org.springframework.boot.test.autoconfigure.webservices.client.MockWebServiceServerTestExecutionListener@15d79b70]
+11:30:05.463 [main] DEBUG org.springframework.test.context.support.AbstractDirtiesContextTestExecutionListener - Before test class: context [DefaultTestContext@661db63e testClass = DiagnosisReliabilityMySqlIT, testInstance = [null], testMethod = [null], testException = [null], mergedContextConfiguration = [MergedContextConfiguration@5cf2f5d6 testClass = DiagnosisReliabilityMySqlIT, locations = '{}', classes = '{class com.aiops.assistant.AiopsAssistantApplication}', contextInitializerClasses = '[]', activeProfiles = '{}', propertySourceLocations = '{}', propertySourceProperties = '{spring.jpa.hibernate.ddl-auto=create-drop, spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.MySQL8Dialect, org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTestContextBootstrapper=true}', contextCustomizers = set[[ImportsContextCustomizer@429f0ca8 key = [org.springframework.boot.autoconfigure.transaction.TransactionAutoConfiguration, org.springframework.boot.autoconfigure.data.jpa.JpaRepositoriesAutoConfiguration, org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration, org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManagerAutoConfiguration, org.springframework.boot.autoconfigure.cache.CacheAutoConfiguration, org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration, org.springframework.boot.autoconfigure.sql.init.SqlInitializationAutoConfiguration, org.springframework.boot.autoconfigure.jdbc.JdbcTemplateAutoConfiguration, org.springframework.boot.test.autoconfigure.jdbc.TestDatabaseAutoConfiguration, org.springframework.boot.autoconfigure.flyway.FlywayAutoConfiguration, org.springframework.boot.autoconfigure.jdbc.DataSourceTransactionManagerAutoConfiguration, org.springframework.boot.autoconfigure.liquibase.LiquibaseAutoConfiguration]], org.springframework.boot.test.context.filter.ExcludeFilterContextCustomizer@26e8ff8c, org.springframework.boot.test.json.DuplicateJsonObjectContextCustomizerFactory$DuplicateJsonObjectContextCustomizer@1efac5b9, org.springframework.boot.test.mock.mockito.MockitoContextCustomizer@0, org.springframework.boot.test.autoconfigure.OverrideAutoConfigurationContextCustomizerFactory$DisableAutoConfigurationContextCustomizer@191a0351, org.springframework.boot.test.autoconfigure.actuate.metrics.MetricsExportContextCustomizerFactory$DisableMetricExportContextCustomizer@1e6060f1, org.springframework.boot.test.autoconfigure.filter.TypeExcludeFiltersContextCustomizer@351584c0, org.springframework.boot.test.autoconfigure.properties.PropertyMappingContextCustomizer@3ffa8b43, org.springframework.boot.test.autoconfigure.web.servlet.WebDriverContextCustomizerFactory$Customizer@93bf0e0, org.springframework.test.context.support.DynamicPropertiesContextCustomizer@2e588811, org.springframework.boot.test.context.SpringBootTestArgs@1, org.springframework.boot.test.context.SpringBootTestWebEnvironment@0], contextLoader = 'org.springframework.boot.test.context.SpringBootContextLoader', parent = [null]], attributes = map[[empty]]], class annotated with @DirtiesContext [false] with mode [null].
+11:30:05.479 [main] DEBUG org.springframework.test.context.support.DependencyInjectionTestExecutionListener - Performing dependency injection for test context [[DefaultTestContext@661db63e testClass = DiagnosisReliabilityMySqlIT, testInstance = com.aiops.assistant.integration.DiagnosisReliabilityMySqlIT@e706aa, testMethod = [null], testException = [null], mergedContextConfiguration = [MergedContextConfiguration@5cf2f5d6 testClass = DiagnosisReliabilityMySqlIT, locations = '{}', classes = '{class com.aiops.assistant.AiopsAssistantApplication}', contextInitializerClasses = '[]', activeProfiles = '{}', propertySourceLocations = '{}', propertySourceProperties = '{spring.jpa.hibernate.ddl-auto=create-drop, spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.MySQL8Dialect, org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTestContextBootstrapper=true}', contextCustomizers = set[[ImportsContextCustomizer@429f0ca8 key = [org.springframework.boot.autoconfigure.transaction.TransactionAutoConfiguration, org.springframework.boot.autoconfigure.data.jpa.JpaRepositoriesAutoConfiguration, org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration, org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManagerAutoConfiguration, org.springframework.boot.autoconfigure.cache.CacheAutoConfiguration, org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration, org.springframework.boot.autoconfigure.sql.init.SqlInitializationAutoConfiguration, org.springframework.boot.autoconfigure.jdbc.JdbcTemplateAutoConfiguration, org.springframework.boot.test.autoconfigure.jdbc.TestDatabaseAutoConfiguration, org.springframework.boot.autoconfigure.flyway.FlywayAutoConfiguration, org.springframework.boot.autoconfigure.jdbc.DataSourceTransactionManagerAutoConfiguration, org.springframework.boot.autoconfigure.liquibase.LiquibaseAutoConfiguration]], org.springframework.boot.test.context.filter.ExcludeFilterContextCustomizer@26e8ff8c, org.springframework.boot.test.json.DuplicateJsonObjectContextCustomizerFactory$DuplicateJsonObjectContextCustomizer@1efac5b9, org.springframework.boot.test.mock.mockito.MockitoContextCustomizer@0, org.springframework.boot.test.autoconfigure.OverrideAutoConfigurationContextCustomizerFactory$DisableAutoConfigurationContextCustomizer@191a0351, org.springframework.boot.test.autoconfigure.actuate.metrics.MetricsExportContextCustomizerFactory$DisableMetricExportContextCustomizer@1e6060f1, org.springframework.boot.test.autoconfigure.filter.TypeExcludeFiltersContextCustomizer@351584c0, org.springframework.boot.test.autoconfigure.properties.PropertyMappingContextCustomizer@3ffa8b43, org.springframework.boot.test.autoconfigure.web.servlet.WebDriverContextCustomizerFactory$Customizer@93bf0e0, org.springframework.test.context.support.DynamicPropertiesContextCustomizer@2e588811, org.springframework.boot.test.context.SpringBootTestArgs@1, org.springframework.boot.test.context.SpringBootTestWebEnvironment@0], contextLoader = 'org.springframework.boot.test.context.SpringBootContextLoader', parent = [null]], attributes = map['org.springframework.test.context.event.ApplicationEventsTestExecutionListener.recordApplicationEvents' -> false]]].
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+ :: Spring Boot ::               (v2.7.18)
+
+2026-12-28 11:30:06.174 [main] INFO  c.a.a.i.DiagnosisReliabilityMySqlIT - Starting DiagnosisReliabilityMySqlIT using Java 1.8.0_481 on MoonBase with PID 15448 (started by 30522 in G:\projects\code\aiops-assistant\aiops-server)
+2026-12-28 11:30:06.175 [main] DEBUG c.a.a.i.DiagnosisReliabilityMySqlIT - Running with Spring Boot v2.7.18, Spring v5.3.31
+2026-12-28 11:30:06.176 [main] INFO  c.a.a.i.DiagnosisReliabilityMySqlIT - The following 1 profile is active: "local"
+2026-12-28 11:30:06.769 [main] INFO  o.s.d.r.c.RepositoryConfigurationDelegate - Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-12-28 11:30:06.934 [main] INFO  o.s.d.r.c.RepositoryConfigurationDelegate - Finished Spring Data repository scanning in 152 ms. Found 8 JPA repository interfaces.
+2026-12-28 11:30:07.538 [main] INFO  o.h.jpa.internal.util.LogHelper - HHH000204: Processing PersistenceUnitInfo [name: default]
+2026-12-28 11:30:07.634 [main] INFO  org.hibernate.Version - HHH000412: Hibernate ORM core version 5.6.15.Final
+2026-12-28 11:30:07.905 [main] INFO  o.h.annotations.common.Version - HCANN000001: Hibernate Commons Annotations {5.1.2.Final}
+2026-12-28 11:30:08.744 [main] INFO  com.zaxxer.hikari.HikariDataSource - HikariPool-1 - Starting...
+2026-12-28 11:30:09.046 [main] INFO  com.zaxxer.hikari.HikariDataSource - HikariPool-1 - Start completed.
+2026-12-28 11:30:09.074 [main] INFO  org.hibernate.dialect.Dialect - HHH000400: Using dialect: org.hibernate.dialect.MySQL8Dialect
+Hibernate: 
+    
+    drop table if exists alert_incidents
+Hibernate: 
+    
+    drop table if exists alerts
+Hibernate: 
+    
+    drop table if exists diagnosis_results
+Hibernate: 
+    
+    drop table if exists incidents
+Hibernate: 
+    
+    drop table if exists knowledge_bases
+Hibernate: 
+    
+    drop table if exists knowledge_chunks
+Hibernate: 
+    
+    drop table if exists knowledge_index_tasks
+Hibernate: 
+    
+    drop table if exists users
+Hibernate: 
+    
+    create table alert_incidents (
+       id bigint not null auto_increment,
+        alert_id bigint not null,
+        created_at datetime(6),
+        incident_id bigint not null,
+        primary key (id)
+    ) engine=InnoDB
+Hibernate: 
+    
+    create table alerts (
+       id bigint not null auto_increment,
+        acknowledged_at datetime(6),
+        acknowledged_by bigint,
+        annotations_json JSON,
+        created_at datetime(6),
+        creator_id bigint,
+        fingerprint varchar(64) not null,
+        fired_at datetime(6),
+        generator_url varchar(512),
+        labels_json JSON,
+        message varchar(1024),
+        name varchar(256) not null,
+        raw_data_json JSON,
+        recovered_at datetime(6),
+        resolved_by bigint,
+        rule_id varchar(64),
+        service varchar(128),
+        severity varchar(16) not null,
+        source varchar(64),
+        started_at datetime(6),
+        status varchar(16) not null,
+        target varchar(256),
+        trace_id varchar(64),
+        updated_at datetime(6),
+        primary key (id)
+    ) engine=InnoDB
+Hibernate: 
+    
+    create table diagnosis_results (
+       id bigint not null auto_increment,
+        alert_id bigint not null,
+        attempts integer not null,
+        claim_token varchar(64),
+        completion_tokens integer,
+        conclusion varchar(1024),
+        created_at datetime(6),
+        creator_id bigint,
+        duration_ms integer,
+        ended_at datetime(6),
+        error_code varchar(32),
+        error_message varchar(2048),
+        evidence JSON,
+        max_attempts integer not null,
+        model varchar(64),
+        next_retry_at datetime(6),
+        possible_causes JSON,
+        prompt_tokens integer,
+        rag_hit bit not null,
+        rag_refs JSON,
+        source varchar(16) not null,
+        started_at datetime(6),
+        status varchar(16) not null,
+        steps JSON,
+        suggestions JSON,
+        updated_at datetime(6),
+        primary key (id)
+    ) engine=InnoDB
+Hibernate: 
+    
+    create table incidents (
+       id bigint not null auto_increment,
+        acknowledged_at datetime(6),
+        acknowledged_by bigint,
+        alert_count integer not null,
+        created_at datetime(6),
+        creator_id bigint,
+        description varchar(2048),
+        first_fired_at datetime(6),
+        last_fired_at datetime(6),
+        resolved_at datetime(6),
+        resolved_by bigint,
+        service varchar(128),
+        severity varchar(16) not null,
+        status varchar(16) not null,
+        title varchar(256) not null,
+        updated_at datetime(6),
+        primary key (id)
+    ) engine=InnoDB
+Hibernate: 
+    
+    create table knowledge_bases (
+       id bigint not null auto_increment,
+        active_revision bigint not null,
+        category varchar(64),
+        content MEDIUMTEXT not null,
+        content_hash CHAR(64),
+        content_type varchar(16) not null,
+        created_at datetime(6),
+        creator_id bigint,
+        description varchar(1024),
+        index_error varchar(512),
+        index_status varchar(16) not null,
+        indexed_at datetime(6),
+        indexed_hash CHAR(64),
+        is_public tinyint not null,
+        source varchar(64),
+        source_url varchar(512),
+        title varchar(256) not null,
+        updated_at datetime(6),
+        view_count integer not null,
+        primary key (id)
+    ) engine=InnoDB
+Hibernate: 
+    
+    create table knowledge_chunks (
+       id bigint not null auto_increment,
+        char_count integer not null,
+        chunk_index integer not null,
+        content TEXT not null,
+        created_at datetime(6),
+        embedding_model varchar(64),
+        heading varchar(256),
+        indexed_at datetime(6),
+        knowledge_id bigint not null,
+        last_error varchar(512),
+        revision bigint not null,
+        updated_at datetime(6),
+        vector_id CHAR(36) not null,
+        vector_status varchar(16) not null,
+        primary key (id)
+    ) engine=InnoDB
+Hibernate: 
+    
+    create table knowledge_index_tasks (
+       id bigint not null auto_increment,
+        attempts integer not null,
+        content_hash CHAR(64),
+        created_at datetime(6),
+        ended_at datetime(6),
+        error_message varchar(512),
+        knowledge_id bigint not null,
+        max_attempts integer not null,
+        next_retry_at datetime(6),
+        operation varchar(16) not null,
+        stage varchar(24) not null,
+        started_at datetime(6),
+        status varchar(16) not null,
+        updated_at datetime(6),
+        primary key (id)
+    ) engine=InnoDB
+Hibernate: 
+    
+    create table users (
+       id bigint not null auto_increment,
+        avatar varchar(256),
+        created_at datetime(6),
+        email varchar(128),
+        last_login_at datetime(6),
+        password_hash varchar(128) not null,
+        phone varchar(32),
+        role varchar(32) not null,
+        status tinyint not null,
+        updated_at datetime(6),
+        username varchar(64) not null,
+        primary key (id)
+    ) engine=InnoDB
+Hibernate: 
+    
+    alter table alert_incidents 
+       add constraint UK_15rpj8a57m9gekwkwgivpui8a unique (alert_id)
+2026-12-28 11:30:11.218 [main] INFO  o.h.e.t.j.p.i.JtaPlatformInitiator - HHH000490: Using JtaPlatform implementation: [org.hibernate.engine.transaction.jta.platform.internal.NoJtaPlatform]
+2026-12-28 11:30:11.244 [main] INFO  o.s.o.j.LocalContainerEntityManagerFactoryBean - Initialized JPA EntityManagerFactory for persistence unit 'default'
+2026-12-28 11:30:13.669 [main] INFO  c.a.a.i.DiagnosisReliabilityMySqlIT - Started DiagnosisReliabilityMySqlIT in 8.151 seconds (JVM running for 9.854)
+Hibernate: 
+    insert 
+    into
+        alerts
+        (acknowledged_at, acknowledged_by, annotations_json, creator_id, fingerprint, fired_at, generator_url, labels_json, message, name, raw_data_json, recovered_at, resolved_by, rule_id, service, severity, source, started_at, status, target, trace_id) 
+    values
+        (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+Hibernate: 
+    INSERT 
+    INTO
+        diagnosis_results
+        (alert_id, creator_id, source, status, attempts, max_attempts, rag_hit) 
+    VALUES
+        (?, ?, ?, 'PENDING', 0, ?, 0) 
+            ON DUPLICATE KEY UPDATE
+                id = id
+Hibernate: 
+    update
+        diagnosis_results 
+    set
+        status='RUNNING',
+        claim_token=?,
+        attempts=attempts+1,
+        started_at=?,
+        ended_at=null,
+        error_message=null,
+        error_code=null 
+    where
+        id=? 
+        and status='PENDING' 
+        and attempts<max_attempts 
+        and (
+            next_retry_at is null 
+            or next_retry_at<=?
+        )
+Hibernate: 
+    update
+        diagnosis_results 
+    set
+        status='PENDING',
+        claim_token=null,
+        next_retry_at=?,
+        error_code='TIMEOUT',
+        error_message=?,
+        ended_at=null 
+    where
+        id=? 
+        and status='RUNNING' 
+        and updated_at<? 
+        and attempts<max_attempts
+Hibernate: 
+    update
+        diagnosis_results 
+    set
+        status='RUNNING',
+        claim_token=?,
+        attempts=attempts+1,
+        started_at=?,
+        ended_at=null,
+        error_message=null,
+        error_code=null 
+    where
+        id=? 
+        and status='PENDING' 
+        and attempts<max_attempts 
+        and (
+            next_retry_at is null 
+            or next_retry_at<=?
+        )
+Hibernate: 
+    update
+        diagnosis_results 
+    set
+        status='SUCCESS',
+        claim_token=null,
+        conclusion=?,
+        possible_causes=?,
+        evidence=?,
+        steps=?,
+        suggestions=?,
+        model=?,
+        rag_hit=?,
+        rag_refs=?,
+        prompt_tokens=?,
+        completion_tokens=?,
+        duration_ms=?,
+        error_message=null,
+        error_code=null,
+        next_retry_at=null,
+        ended_at=? 
+    where
+        id=? 
+        and status='RUNNING' 
+        and claim_token=?
+Hibernate: 
+    update
+        diagnosis_results 
+    set
+        status='PENDING',
+        claim_token=null,
+        next_retry_at=?,
+        error_message=?,
+        error_code=?,
+        ended_at=? 
+    where
+        id=? 
+        and status='RUNNING' 
+        and claim_token=? 
+        and attempts<max_attempts
+Hibernate: 
+    update
+        diagnosis_results 
+    set
+        status='FAILED',
+        claim_token=null,
+        next_retry_at=null,
+        error_message=?,
+        error_code=?,
+        ended_at=? 
+    where
+        id=? 
+        and status='RUNNING' 
+        and claim_token=?
+Hibernate: 
+    insert 
+    into
+        alerts
+        (acknowledged_at, acknowledged_by, annotations_json, creator_id, fingerprint, fired_at, generator_url, labels_json, message, name, raw_data_json, recovered_at, resolved_by, rule_id, service, severity, source, started_at, status, target, trace_id) 
+    values
+        (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+Hibernate: 
+    INSERT 
+    INTO
+        diagnosis_results
+        (alert_id, creator_id, source, status, attempts, max_attempts, rag_hit) 
+    VALUES
+        (?, ?, ?, 'PENDING', 0, ?, 0) 
+            ON DUPLICATE KEY UPDATE
+                id = id
+Hibernate: 
+    update
+        diagnosis_results 
+    set
+        status='FAILED',
+        claim_token=null,
+        next_retry_at=null,
+        error_code='MAX_ATTEMPTS',
+        error_message=?,
+        ended_at=? 
+    where
+        id=? 
+        and status='RUNNING' 
+        and updated_at<? 
+        and attempts>=max_attempts
+Hibernate: 
+    update
+        diagnosis_results 
+    set
+        status='PENDING',
+        claim_token=null,
+        next_retry_at=?,
+        error_code='TIMEOUT',
+        error_message=?,
+        ended_at=null 
+    where
+        id=? 
+        and status='RUNNING' 
+        and updated_at<? 
+        and attempts<max_attempts
+Hibernate: 
+    update
+        diagnosis_results 
+    set
+        status='RUNNING',
+        claim_token=?,
+        attempts=attempts+1,
+        started_at=?,
+        ended_at=null,
+        error_message=null,
+        error_code=null 
+    where
+        id=? 
+        and status='PENDING' 
+        and attempts<max_attempts 
+        and (
+            next_retry_at is null 
+            or next_retry_at<=?
+        )
+Hibernate: 
+    update
+        diagnosis_results 
+    set
+        status='PENDING',
+        claim_token=null,
+        next_retry_at=?,
+        error_code='TIMEOUT',
+        error_message=?,
+        ended_at=null 
+    where
+        id=? 
+        and status='RUNNING' 
+        and updated_at<? 
+        and attempts<max_attempts
+Hibernate: 
+    update
+        diagnosis_results 
+    set
+        status='RUNNING',
+        claim_token=?,
+        attempts=attempts+1,
+        started_at=?,
+        ended_at=null,
+        error_message=null,
+        error_code=null 
+    where
+        id=? 
+        and status='PENDING' 
+        and attempts<max_attempts 
+        and (
+            next_retry_at is null 
+            or next_retry_at<=?
+        )
+Hibernate: 
+    update
+        diagnosis_results 
+    set
+        status='SUCCESS',
+        claim_token=null,
+        conclusion=?,
+        possible_causes=?,
+        evidence=?,
+        steps=?,
+        suggestions=?,
+        model=?,
+        rag_hit=?,
+        rag_refs=?,
+        prompt_tokens=?,
+        completion_tokens=?,
+        duration_ms=?,
+        error_message=null,
+        error_code=null,
+        next_retry_at=null,
+        ended_at=? 
+    where
+        id=? 
+        and status='RUNNING' 
+        and claim_token=?
+Hibernate: 
+    update
+        diagnosis_results 
+    set
+        status='SUCCESS',
+        claim_token=null,
+        conclusion=?,
+        possible_causes=?,
+        evidence=?,
+        steps=?,
+        suggestions=?,
+        model=?,
+        rag_hit=?,
+        rag_refs=?,
+        prompt_tokens=?,
+        completion_tokens=?,
+        duration_ms=?,
+        error_message=null,
+        error_code=null,
+        next_retry_at=null,
+        ended_at=? 
+    where
+        id=? 
+        and status='RUNNING' 
+        and claim_token=?
+Hibernate: 
+    INSERT 
+    INTO
+        diagnosis_results
+        (alert_id, creator_id, source, status, attempts, max_attempts, rag_hit) 
+    VALUES
+        (?, ?, ?, 'PENDING', 0, ?, 0) 
+            ON DUPLICATE KEY UPDATE
+                id = id
+Hibernate: 
+    INSERT 
+    INTO
+        diagnosis_results
+        (alert_id, creator_id, source, status, attempts, max_attempts, rag_hit) 
+    VALUES
+        (?, ?, ?, 'PENDING', 0, ?, 0) 
+            ON DUPLICATE KEY UPDATE
+                id = id
+Hibernate: 
+    update
+        diagnosis_results 
+    set
+        status='RUNNING',
+        claim_token=?,
+        attempts=attempts+1,
+        started_at=?,
+        ended_at=null,
+        error_message=null,
+        error_code=null 
+    where
+        id=? 
+        and status='PENDING' 
+        and attempts<max_attempts 
+        and (
+            next_retry_at is null 
+            or next_retry_at<=?
+        )
+Hibernate: 
+    update
+        diagnosis_results 
+    set
+        status='FAILED',
+        claim_token=null,
+        next_retry_at=null,
+        error_code='MAX_ATTEMPTS',
+        error_message=?,
+        ended_at=? 
+    where
+        id=? 
+        and status='PENDING' 
+        and attempts>=max_attempts
+Hibernate: 
+    update
+        diagnosis_results 
+    set
+        status='RUNNING',
+        claim_token=?,
+        attempts=attempts+1,
+        started_at=?,
+        ended_at=null,
+        error_message=null,
+        error_code=null 
+    where
+        id=? 
+        and status='PENDING' 
+        and attempts<max_attempts 
+        and (
+            next_retry_at is null 
+            or next_retry_at<=?
+        )
+Hibernate: 
+    update
+        diagnosis_results 
+    set
+        status='RUNNING',
+        claim_token=?,
+        attempts=attempts+1,
+        started_at=?,
+        ended_at=null,
+        error_message=null,
+        error_code=null 
+    where
+        id=? 
+        and status='PENDING' 
+        and attempts<max_attempts 
+        and (
+            next_retry_at is null 
+            or next_retry_at<=?
+        )
+Hibernate: 
+    update
+        diagnosis_results 
+    set
+        status='RUNNING',
+        claim_token=?,
+        attempts=attempts+1,
+        started_at=?,
+        ended_at=null,
+        error_message=null,
+        error_code=null 
+    where
+        id=? 
+        and status='PENDING' 
+        and attempts<max_attempts 
+        and (
+            next_retry_at is null 
+            or next_retry_at<=?
+        )
+Hibernate: 
+    update
+        diagnosis_results 
+    set
+        status='PENDING',
+        claim_token=null,
+        next_retry_at=?,
+        error_message=?,
+        error_code=?,
+        ended_at=? 
+    where
+        id=? 
+        and status='RUNNING' 
+        and claim_token=? 
+        and attempts<max_attempts
+Hibernate: 
+    update
+        diagnosis_results 
+    set
+        status='FAILED',
+        claim_token=null,
+        next_retry_at=null,
+        error_message=?,
+        error_code=?,
+        ended_at=? 
+    where
+        id=? 
+        and status='RUNNING' 
+        and claim_token=?
+Hibernate: 
+    update
+        diagnosis_results 
+    set
+        status='RUNNING',
+        claim_token=?,
+        attempts=attempts+1,
+        started_at=?,
+        ended_at=null,
+        error_message=null,
+        error_code=null 
+    where
+        id=? 
+        and status='PENDING' 
+        and attempts<max_attempts 
+        and (
+            next_retry_at is null 
+            or next_retry_at<=?
+        )
+Hibernate: 
+    update
+        diagnosis_results 
+    set
+        status='RUNNING',
+        claim_token=?,
+        attempts=attempts+1,
+        started_at=?,
+        ended_at=null,
+        error_message=null,
+        error_code=null 
+    where
+        id=? 
+        and status='PENDING' 
+        and attempts<max_attempts 
+        and (
+            next_retry_at is null 
+            or next_retry_at<=?
+        )
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 10.095 s - in com.aiops.assistant.integration.DiagnosisReliabilityMySqlIT
+[INFO] Running com.aiops.assistant.integration.UpgradeAcceptanceMySqlIT
+2026-12-28 11:30:15.091 [main] INFO  o.s.b.t.c.SpringBootTestContextBootstrapper - Neither @ContextConfiguration nor @ContextHierarchy found for test class [com.aiops.assistant.integration.UpgradeAcceptanceMySqlIT], using SpringBootContextLoader
+2026-12-28 11:30:15.093 [main] INFO  o.s.t.c.s.AbstractContextLoader - Could not detect default resource locations for test class [com.aiops.assistant.integration.UpgradeAcceptanceMySqlIT]: no resource found for suffixes {-context.xml, Context.groovy}.
+2026-12-28 11:30:15.100 [main] INFO  o.s.b.t.c.SpringBootTestContextBootstrapper - Found @SpringBootConfiguration com.aiops.assistant.AiopsAssistantApplication for test class com.aiops.assistant.integration.UpgradeAcceptanceMySqlIT
+2026-12-28 11:30:15.104 [main] INFO  o.s.b.t.c.SpringBootTestContextBootstrapper - Loaded default TestExecutionListener class names from location [META-INF/spring.factories]: [org.springframework.boot.test.mock.mockito.MockitoTestExecutionListener, org.springframework.boot.test.mock.mockito.ResetMocksTestExecutionListener, org.springframework.boot.test.autoconfigure.restdocs.RestDocsTestExecutionListener, org.springframework.boot.test.autoconfigure.web.client.MockRestServiceServerResetTestExecutionListener, org.springframework.boot.test.autoconfigure.web.servlet.MockMvcPrintOnlyOnFailureTestExecutionListener, org.springframework.boot.test.autoconfigure.web.servlet.WebDriverTestExecutionListener, org.springframework.boot.test.autoconfigure.webservices.client.MockWebServiceServerTestExecutionListener, org.springframework.test.context.web.ServletTestExecutionListener, org.springframework.test.context.support.DirtiesContextBeforeModesTestExecutionListener, org.springframework.test.context.event.ApplicationEventsTestExecutionListener, org.springframework.test.context.support.DependencyInjectionTestExecutionListener, org.springframework.test.context.support.DirtiesContextTestExecutionListener, org.springframework.test.context.transaction.TransactionalTestExecutionListener, org.springframework.test.context.jdbc.SqlScriptsTestExecutionListener, org.springframework.test.context.event.EventPublishingTestExecutionListener]
+2026-12-28 11:30:15.104 [main] INFO  o.s.b.t.c.SpringBootTestContextBootstrapper - Using TestExecutionListeners: [org.springframework.test.context.web.ServletTestExecutionListener@16d68048, org.springframework.test.context.support.DirtiesContextBeforeModesTestExecutionListener@62329d78, org.springframework.test.context.event.ApplicationEventsTestExecutionListener@4dd63372, org.springframework.boot.test.mock.mockito.MockitoTestExecutionListener@3f3ead16, org.springframework.boot.test.autoconfigure.SpringBootDependencyInjectionTestExecutionListener@1dc8be79, org.springframework.test.context.support.DirtiesContextTestExecutionListener@6b6739e5, org.springframework.test.context.transaction.TransactionalTestExecutionListener@1756da58, org.springframework.test.context.jdbc.SqlScriptsTestExecutionListener@5dca93b9, org.springframework.test.context.event.EventPublishingTestExecutionListener@5a9c50f, org.springframework.boot.test.mock.mockito.ResetMocksTestExecutionListener@57536c4e, org.springframework.boot.test.autoconfigure.restdocs.RestDocsTestExecutionListener@7676e8e6, org.springframework.boot.test.autoconfigure.web.client.MockRestServiceServerResetTestExecutionListener@7fa8eaca, org.springframework.boot.test.autoconfigure.web.servlet.MockMvcPrintOnlyOnFailureTestExecutionListener@34e2c98d, org.springframework.boot.test.autoconfigure.web.servlet.WebDriverTestExecutionListener@789fe243, org.springframework.boot.test.autoconfigure.webservices.client.MockWebServiceServerTestExecutionListener@396f046e]
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+ :: Spring Boot ::               (v2.7.18)
+
+2026-12-28 11:30:15.203 [main] INFO  c.a.a.i.UpgradeAcceptanceMySqlIT - Starting UpgradeAcceptanceMySqlIT using Java 1.8.0_481 on MoonBase with PID 15448 (started by 30522 in G:\projects\code\aiops-assistant\aiops-server)
+2026-12-28 11:30:15.203 [main] DEBUG c.a.a.i.UpgradeAcceptanceMySqlIT - Running with Spring Boot v2.7.18, Spring v5.3.31
+2026-12-28 11:30:15.204 [main] INFO  c.a.a.i.UpgradeAcceptanceMySqlIT - The following 1 profile is active: "local"
+2026-12-28 11:30:16.346 [main] INFO  o.s.d.r.c.RepositoryConfigurationDelegate - Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-12-28 11:30:16.379 [main] INFO  o.s.d.r.c.RepositoryConfigurationDelegate - Finished Spring Data repository scanning in 33 ms. Found 8 JPA repository interfaces.
+2026-12-28 11:30:17.129 [main] INFO  o.s.b.w.e.tomcat.TomcatWebServer - Tomcat initialized with port(s): 0 (http)
+2026-12-28 11:30:17.152 [main] INFO  o.a.catalina.core.StandardService - Starting service [Tomcat]
+2026-12-28 11:30:17.152 [main] INFO  o.a.catalina.core.StandardEngine - Starting Servlet engine: [Apache Tomcat/9.0.83]
+2026-12-28 11:30:17.422 [main] INFO  o.a.c.c.C.[Tomcat].[localhost].[/] - Initializing Spring embedded WebApplicationContext
+2026-12-28 11:30:17.422 [main] INFO  o.s.b.w.s.c.ServletWebServerApplicationContext - Root WebApplicationContext: initialization completed in 2213 ms
+2026-12-28 11:30:18.062 [main] INFO  o.h.jpa.internal.util.LogHelper - HHH000204: Processing PersistenceUnitInfo [name: default]
+2026-12-28 11:30:18.068 [main] INFO  com.zaxxer.hikari.HikariDataSource - HikariPool-2 - Starting...
+2026-12-28 11:30:18.090 [main] INFO  com.zaxxer.hikari.HikariDataSource - HikariPool-2 - Start completed.
+2026-12-28 11:30:18.091 [main] INFO  org.hibernate.dialect.Dialect - HHH000400: Using dialect: org.hibernate.dialect.MySQL8Dialect
+2026-12-28 11:30:18.705 [main] INFO  o.h.e.t.j.p.i.JtaPlatformInitiator - HHH000490: Using JtaPlatform implementation: [org.hibernate.engine.transaction.jta.platform.internal.NoJtaPlatform]
+2026-12-28 11:30:18.706 [main] INFO  o.s.o.j.LocalContainerEntityManagerFactoryBean - Initialized JPA EntityManagerFactory for persistence unit 'default'
+2026-12-28 11:30:18.973 [main] DEBUG c.a.assistant.config.JwtAuthFilter - Filter 'jwtAuthFilter' configured for use
+2026-12-28 11:30:18.973 [main] DEBUG c.a.a.c.WebhookBodySizeLimitFilter - Filter 'webhookBodySizeLimitFilter' configured for use
+2026-12-28 11:30:20.241 [main] INFO  o.s.s.web.DefaultSecurityFilterChain - Will secure any request with [org.springframework.security.web.session.DisableEncodeUrlFilter@3aa1b6c8, org.springframework.security.web.context.request.async.WebAsyncManagerIntegrationFilter@10d4177c, org.springframework.security.web.context.SecurityContextPersistenceFilter@196f5dbd, org.springframework.security.web.header.HeaderWriterFilter@57446851, org.springframework.web.filter.CorsFilter@3071804d, org.springframework.security.web.authentication.logout.LogoutFilter@2409a050, com.aiops.assistant.config.JwtAuthFilter@199adccc, org.springframework.security.web.savedrequest.RequestCacheAwareFilter@109f783a, org.springframework.security.web.servletapi.SecurityContextHolderAwareRequestFilter@36846184, org.springframework.security.web.authentication.AnonymousAuthenticationFilter@1c2b0edc, org.springframework.security.web.session.SessionManagementFilter@de82a51, org.springframework.security.web.access.ExceptionTranslationFilter@11b9cbdb, org.springframework.security.web.access.intercept.FilterSecurityInterceptor@3af1c02b]
+2026-12-28 11:30:21.323 [main] INFO  o.s.b.a.e.web.EndpointLinksResolver - Exposing 3 endpoint(s) beneath base path '/actuator'
+2026-12-28 11:30:21.480 [main] INFO  o.s.b.w.e.tomcat.TomcatWebServer - Tomcat started on port(s): 8712 (http) with context path ''
+2026-12-28 11:30:21.498 [main] INFO  c.a.a.i.UpgradeAcceptanceMySqlIT - Started UpgradeAcceptanceMySqlIT in 6.391 seconds (JVM running for 17.683)
+2026-12-28 11:30:21.698 [http-nio-auto-1-exec-1] INFO  o.a.c.c.C.[Tomcat].[localhost].[/] - Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-12-28 11:30:21.698 [http-nio-auto-1-exec-1] INFO  o.s.web.servlet.DispatcherServlet - Initializing Servlet 'dispatcherServlet'
+2026-12-28 11:30:21.700 [http-nio-auto-1-exec-1] INFO  o.s.web.servlet.DispatcherServlet - Completed initialization in 1 ms
+2026-12-28 11:30:21.803 [http-nio-auto-1-exec-1] WARN  c.a.a.c.AlertmanagerWebhookController - Webhook 缺少 X-Signature 头
+2026-12-28 11:30:22.680 [http-nio-auto-1-exec-2] INFO  c.a.a.service.impl.AlertServiceImpl - 新建告警: id=1, fingerprint=fp-inc-async, severity=WARN, status=FIRING
+2026-12-28 11:30:22.686 [http-nio-auto-1-exec-2] INFO  c.a.a.service.impl.AlertServiceImpl - 自动诊断任务已就绪（新建或复用已有活跃任务）: alertId=1
+2026-12-28 11:30:22.783 [incident-1] INFO  c.a.a.s.impl.IncidentServiceImpl - 新建 Incident 1（service=null），绑定告警 1
+2026-12-28 11:30:22.936 [main] INFO  c.a.a.s.impl.IncidentServiceImpl - 新建 Incident 2（service=it-svc-flap），绑定告警 2
+2026-12-28 11:30:22.967 [main] DEBUG c.a.a.s.impl.IncidentServiceImpl - 告警 2 已关联活动 Incident 2，跳过聚合
+2026-12-28 11:30:23.051 [main] INFO  c.a.a.s.impl.IncidentServiceImpl - Incident 2 自动关闭（所有关联告警已恢复）
+2026-12-28 11:30:23.098 [main] INFO  c.a.a.s.impl.IncidentServiceImpl - 告警 2 重新 firing，Incident 2 由 RESOLVED 重新打开
+2026-12-28 11:30:23.557 [http-nio-auto-1-exec-5] INFO  c.a.a.s.impl.DiagnosisServiceImpl - 手动诊断任务已就绪（新建或复用已有活跃任务）: alertId=3, diagnosisId=2, status=PENDING
+2026-12-28 11:30:24.830 [main] INFO  c.a.a.s.impl.IncidentServiceImpl - 新建 Incident 3（service=it-svc-operator），绑定告警 4
+2026-12-28 11:30:24.886 [main] DEBUG c.a.a.s.impl.IncidentServiceImpl - Incident 3 当前状态 RESOLVED，忽略重复的恢复事件
+2026-12-28 11:30:25.050 [http-nio-auto-1-exec-10] INFO  c.a.a.s.impl.DiagnosisServiceImpl - 手动诊断任务已就绪（新建或复用已有活跃任务）: alertId=5, diagnosisId=3, status=PENDING
+2026-12-28 11:30:25.084 [http-nio-auto-1-exec-2] WARN  c.a.a.c.AlertmanagerWebhookController - Webhook 签名校验失败：signatureLength=71
+2026-12-28 11:30:25.275 [http-nio-auto-1-exec-7] INFO  c.a.a.service.impl.AlertServiceImpl - 新建告警: id=7, fingerprint=fp-batch-ok, severity=WARN, status=FIRING
+2026-12-28 11:30:25.279 [http-nio-auto-1-exec-7] INFO  c.a.a.service.impl.AlertServiceImpl - 自动诊断任务已就绪（新建或复用已有活跃任务）: alertId=7
+2026-12-28 11:30:25.298 [incident-1] INFO  c.a.a.s.impl.IncidentServiceImpl - 新建 Incident 4（service=null），绑定告警 7
+2026-12-28 11:30:25.314 [http-nio-auto-1-exec-8] WARN  c.a.a.service.impl.AlertServiceImpl - 字段超长已截断: originalLength=2000, maxLength=1024, prefix=mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm
+2026-12-28 11:30:25.320 [http-nio-auto-1-exec-8] INFO  c.a.a.service.impl.AlertServiceImpl - 新建告警: id=8, fingerprint=fp-batch-a, severity=WARN, status=FIRING
+2026-12-28 11:30:25.323 [http-nio-auto-1-exec-8] INFO  c.a.a.service.impl.AlertServiceImpl - 自动诊断任务已就绪（新建或复用已有活跃任务）: alertId=8
+2026-12-28 11:30:25.343 [http-nio-auto-1-exec-8] ERROR c.a.a.service.impl.AlertServiceImpl - 处理单条告警失败，已隔离: index=1, fingerprint=ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff, retryable=false, error=fingerprint 超长: length=200, max=64
+java.lang.IllegalArgumentException: fingerprint 超长: length=200, max=64
+	at com.aiops.assistant.service.impl.AlertServiceImpl.resolveFingerprint(AlertServiceImpl.java:220)
+	at com.aiops.assistant.service.impl.AlertServiceImpl.handleAlertItem(AlertServiceImpl.java:168)
+	at com.aiops.assistant.service.impl.AlertServiceImpl.lambda$ingestWebhook$0(AlertServiceImpl.java:125)
+	at org.springframework.transaction.support.TransactionOperations.lambda$executeWithoutResult$0(TransactionOperations.java:68)
+	at org.springframework.transaction.support.TransactionTemplate.execute(TransactionTemplate.java:140)
+	at org.springframework.transaction.support.TransactionOperations.executeWithoutResult(TransactionOperations.java:67)
+	at com.aiops.assistant.service.impl.AlertServiceImpl.ingestWebhook(AlertServiceImpl.java:125)
+	at com.aiops.assistant.service.impl.AlertServiceImpl$$FastClassBySpringCGLIB$$7f424e0d.invoke(<generated>)
+	at org.springframework.cglib.proxy.MethodProxy.invoke(MethodProxy.java:218)
+	at org.springframework.aop.framework.CglibAopProxy.invokeMethod(CglibAopProxy.java:386)
+	at org.springframework.aop.framework.CglibAopProxy.access$000(CglibAopProxy.java:85)
+	at org.springframework.aop.framework.CglibAopProxy$DynamicAdvisedInterceptor.intercept(CglibAopProxy.java:703)
+	at com.aiops.assistant.service.impl.AlertServiceImpl$$EnhancerBySpringCGLIB$$49430acb.ingestWebhook(<generated>)
+	at com.aiops.assistant.controller.AlertmanagerWebhookController.receive(AlertmanagerWebhookController.java:131)
+	at sun.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at sun.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:62)
+	at sun.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.lang.reflect.Method.invoke(Method.java:498)
+	at org.springframework.web.method.support.InvocableHandlerMethod.doInvoke(InvocableHandlerMethod.java:205)
+	at org.springframework.web.method.support.InvocableHandlerMethod.invokeForRequest(InvocableHandlerMethod.java:150)
+	at org.springframework.web.servlet.mvc.method.annotation.ServletInvocableHandlerMethod.invokeAndHandle(ServletInvocableHandlerMethod.java:117)
+	at org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerAdapter.invokeHandlerMethod(RequestMappingHandlerAdapter.java:895)
+	at org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerAdapter.handleInternal(RequestMappingHandlerAdapter.java:808)
+	at org.springframework.web.servlet.mvc.method.AbstractHandlerMethodAdapter.handle(AbstractHandlerMethodAdapter.java:87)
+	at org.springframework.web.servlet.DispatcherServlet.doDispatch(DispatcherServlet.java:1072)
+	at org.springframework.web.servlet.DispatcherServlet.doService(DispatcherServlet.java:965)
+	at org.springframework.web.servlet.FrameworkServlet.processRequest(FrameworkServlet.java:1006)
+	at org.springframework.web.servlet.FrameworkServlet.doPost(FrameworkServlet.java:909)
+	at javax.servlet.http.HttpServlet.service(HttpServlet.java:555)
+	at org.springframework.web.servlet.FrameworkServlet.service(FrameworkServlet.java:883)
+	at javax.servlet.http.HttpServlet.service(HttpServlet.java:623)
+	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:209)
+	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:153)
+	at org.apache.tomcat.websocket.server.WsFilter.doFilter(WsFilter.java:51)
+	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:178)
+	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:153)
+	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:111)
+	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:178)
+	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:153)
+	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:337)
+	at org.springframework.security.web.access.intercept.FilterSecurityInterceptor.invoke(FilterSecurityInterceptor.java:115)
+	at org.springframework.security.web.access.intercept.FilterSecurityInterceptor.doFilter(FilterSecurityInterceptor.java:81)
+	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:346)
+	at org.springframework.security.web.access.ExceptionTranslationFilter.doFilter(ExceptionTranslationFilter.java:122)
+	at org.springframework.security.web.access.ExceptionTranslationFilter.doFilter(ExceptionTranslationFilter.java:116)
+	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:346)
+	at org.springframework.security.web.session.SessionManagementFilter.doFilter(SessionManagementFilter.java:126)
+	at org.springframework.security.web.session.SessionManagementFilter.doFilter(SessionManagementFilter.java:81)
+	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:346)
+	at org.springframework.security.web.authentication.AnonymousAuthenticationFilter.doFilter(AnonymousAuthenticationFilter.java:109)
+	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:346)
+	at org.springframework.security.web.servletapi.SecurityContextHolderAwareRequestFilter.doFilter(SecurityContextHolderAwareRequestFilter.java:149)
+	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:346)
+	at org.springframework.security.web.savedrequest.RequestCacheAwareFilter.doFilter(RequestCacheAwareFilter.java:63)
+	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:346)
+	at com.aiops.assistant.config.JwtAuthFilter.doFilterInternal(JwtAuthFilter.java:73)
+	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:117)
+	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:346)
+	at org.springframework.security.web.authentication.logout.LogoutFilter.doFilter(LogoutFilter.java:103)
+	at org.springframework.security.web.authentication.logout.LogoutFilter.doFilter(LogoutFilter.java:89)
+	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:346)
+	at org.springframework.web.filter.CorsFilter.doFilterInternal(CorsFilter.java:91)
+	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:117)
+	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:346)
+	at org.springframework.security.web.header.HeaderWriterFilter.doHeadersAfter(HeaderWriterFilter.java:90)
+	at org.springframework.security.web.header.HeaderWriterFilter.doFilterInternal(HeaderWriterFilter.java:75)
+	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:117)
+	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:346)
+	at org.springframework.security.web.context.SecurityContextPersistenceFilter.doFilter(SecurityContextPersistenceFilter.java:112)
+	at org.springframework.security.web.context.SecurityContextPersistenceFilter.doFilter(SecurityContextPersistenceFilter.java:82)
+	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:346)
+	at org.springframework.security.web.context.request.async.WebAsyncManagerIntegrationFilter.doFilterInternal(WebAsyncManagerIntegrationFilter.java:55)
+	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:117)
+	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:346)
+	at org.springframework.security.web.session.DisableEncodeUrlFilter.doFilterInternal(DisableEncodeUrlFilter.java:42)
+	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:117)
+	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:346)
+	at org.springframework.security.web.FilterChainProxy.doFilterInternal(FilterChainProxy.java:221)
+	at org.springframework.security.web.FilterChainProxy.doFilter(FilterChainProxy.java:186)
+	at org.springframework.web.filter.DelegatingFilterProxy.invokeDelegate(DelegatingFilterProxy.java:354)
+	at org.springframework.web.filter.DelegatingFilterProxy.doFilter(DelegatingFilterProxy.java:267)
+	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:178)
+	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:153)
+	at org.springframework.web.filter.RequestContextFilter.doFilterInternal(RequestContextFilter.java:100)
+	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:117)
+	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:178)
+	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:153)
+	at org.springframework.web.filter.FormContentFilter.doFilterInternal(FormContentFilter.java:93)
+	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:117)
+	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:178)
+	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:153)
+	at com.aiops.assistant.config.WebhookBodySizeLimitFilter.doFilterInternal(WebhookBodySizeLimitFilter.java:65)
+	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:117)
+	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:178)
+	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:153)
+	at org.springframework.boot.actuate.metrics.web.servlet.WebMvcMetricsFilter.doFilterInternal(WebMvcMetricsFilter.java:96)
+	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:117)
+	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:178)
+	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:153)
+	at org.springframework.web.filter.CharacterEncodingFilter.doFilterInternal(CharacterEncodingFilter.java:201)
+	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:117)
+	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:178)
+	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:153)
+	at org.apache.catalina.core.StandardWrapperValve.invoke(StandardWrapperValve.java:168)
+	at org.apache.catalina.core.StandardContextValve.invoke(StandardContextValve.java:90)
+	at org.apache.catalina.authenticator.AuthenticatorBase.invoke(AuthenticatorBase.java:481)
+	at org.apache.catalina.core.StandardHostValve.invoke(StandardHostValve.java:130)
+	at org.apache.catalina.valves.ErrorReportValve.invoke(ErrorReportValve.java:93)
+	at org.apache.catalina.core.StandardEngineValve.invoke(StandardEngineValve.java:74)
+	at org.apache.catalina.connector.CoyoteAdapter.service(CoyoteAdapter.java:342)
+	at org.apache.coyote.http11.Http11Processor.service(Http11Processor.java:390)
+	at org.apache.coyote.AbstractProcessorLight.process(AbstractProcessorLight.java:63)
+	at org.apache.coyote.AbstractProtocol$ConnectionHandler.process(AbstractProtocol.java:928)
+	at org.apache.tomcat.util.net.NioEndpoint$SocketProcessor.doRun(NioEndpoint.java:1794)
+	at org.apache.tomcat.util.net.SocketProcessorBase.run(SocketProcessorBase.java:52)
+	at org.apache.tomcat.util.threads.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1191)
+	at org.apache.tomcat.util.threads.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:659)
+	at org.apache.tomcat.util.threads.TaskThread$WrappingRunnable.run(TaskThread.java:61)
+	at java.lang.Thread.run(Thread.java:750)
+2026-12-28 11:30:25.344 [incident-1] INFO  c.a.a.s.impl.IncidentServiceImpl - 新建 Incident 5（service=null），绑定告警 8
+2026-12-28 11:30:25.354 [http-nio-auto-1-exec-8] INFO  c.a.a.service.impl.AlertServiceImpl - 新建告警: id=9, fingerprint=fp-batch-b, severity=WARN, status=FIRING
+2026-12-28 11:30:25.357 [http-nio-auto-1-exec-8] INFO  c.a.a.service.impl.AlertServiceImpl - 自动诊断任务已就绪（新建或复用已有活跃任务）: alertId=9
+2026-12-28 11:30:25.364 [http-nio-auto-1-exec-8] WARN  c.a.a.service.impl.AlertServiceImpl - Webhook 批量处理部分失败: total=3, accepted=2, rejected=1
+2026-12-28 11:30:25.376 [incident-1] INFO  c.a.a.s.impl.IncidentServiceImpl - 新建 Incident 6（service=null），绑定告警 9
+[INFO] Tests run: 18, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 10.696 s - in com.aiops.assistant.integration.UpgradeAcceptanceMySqlIT
+2026-12-28 11:30:25.807 [SpringApplicationShutdownHook] INFO  o.s.o.j.LocalContainerEntityManagerFactoryBean - Closing JPA EntityManagerFactory for persistence unit 'default'
+2026-12-28 11:30:25.808 [SpringApplicationShutdownHook] INFO  o.h.t.s.i.SchemaDropperImpl$DelayedDropActionImpl - HHH000477: Starting delayed evictData of schema as part of SessionFactory shut-down'
+Hibernate: 
+    
+    drop table if exists alert_incidents
+Hibernate: 
+    
+    drop table if exists alerts
+Hibernate: 
+    
+    drop table if exists diagnosis_results
+Hibernate: 
+    
+    drop table if exists incidents
+Hibernate: 
+    
+    drop table if exists knowledge_bases
+Hibernate: 
+    
+    drop table if exists knowledge_chunks
+Hibernate: 
+    
+    drop table if exists knowledge_index_tasks
+Hibernate: 
+    
+    drop table if exists users
+2026-12-28 11:30:26.143 [SpringApplicationShutdownHook] INFO  com.zaxxer.hikari.HikariDataSource - HikariPool-1 - Shutdown initiated...
+2026-12-28 11:30:26.159 [SpringApplicationShutdownHook] INFO  com.zaxxer.hikari.HikariDataSource - HikariPool-1 - Shutdown completed.
+2026-12-28 11:30:26.778 [SpringApplicationShutdownHook] INFO  o.s.o.j.LocalContainerEntityManagerFactoryBean - Closing JPA EntityManagerFactory for persistence unit 'default'
+2026-12-28 11:30:26.778 [SpringApplicationShutdownHook] INFO  o.h.t.s.i.SchemaDropperImpl$DelayedDropActionImpl - HHH000477: Starting delayed evictData of schema as part of SessionFactory shut-down'
+2026-12-28 11:30:26.864 [SpringApplicationShutdownHook] INFO  com.zaxxer.hikari.HikariDataSource - HikariPool-2 - Shutdown initiated...
+2026-12-28 11:30:26.870 [SpringApplicationShutdownHook] INFO  com.zaxxer.hikari.HikariDataSource - HikariPool-2 - Shutdown completed.
+[INFO] 
+[INFO] Results:
+[INFO] 
+[INFO] Tests run: 28, Failures: 0, Errors: 0, Skipped: 0
+[INFO] 
+[INFO] 
+[INFO] --- failsafe:2.22.2:integration-test (integration-tests) @ aiops-server ---
+[INFO] Skipping execution of surefire because it has already been run for this configuration
+[INFO] 
+[INFO] --- failsafe:2.22.2:verify (default) @ aiops-server ---
+[INFO] 
+[INFO] --- failsafe:2.22.2:verify (integration-tests) @ aiops-server ---
+[INFO] 
+[INFO] --- jacoco:0.8.11:report (report) @ aiops-server ---
+[INFO] Loading execution data file G:\projects\code\aiops-assistant\aiops-server\target\jacoco.exec
+[INFO] Analyzed bundle 'aiops-server' with 117 classes
+[INFO] 
+[INFO] --- jacoco:0.8.11:check (check) @ aiops-server ---
+[INFO] Loading execution data file G:\projects\code\aiops-assistant\aiops-server\target\jacoco.exec
+[INFO] Analyzed bundle 'aiops-server' with 117 classes
+[INFO] All coverage checks have been met.
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  42.403 s
+[INFO] Finished at: 2026-12-28T11:30:28+08:00
+[INFO] ------------------------------------------------------------------------

@@ -1,7 +1,7 @@
 # 部署与运维说明（Delivery）
 
 > 适用范围：AIOps Assistant 仓库的 Docker 编排、配置项、健康检查、备份恢复与 CI 说明。
-> 口径：本文只记录本机真实命令与真实运行结果支撑的结论；本地无法验证的事项（远端 Actions、新代码镜像构建）在第 9 节明确标注「未验证」，不写成「已实现」。
+> 口径：本文区分本机实测、GitHub Actions 远端记录与历史快照；新代码镜像构建等未验证事项在第 9 节明确标注，不写成「已实现」。
 > 详细数据库初始化与迁移脚本说明见根目录 `docs/deployment.md`，本文不重复。
 
 ## 1. 编排文件分工
@@ -16,7 +16,7 @@
 
 2026-12 对 `aiops-server/src` 全量 grep 核实：`RedisTemplate` / `StringRedisTemplate` / `RabbitTemplate` / `@RabbitListener` / `AmqpTemplate` **0 命中**。
 
-结论：**暂不接入，原因：当前代码没有真实业务价值**。这两个组件仅作为后续接入缓存 / 消息队列时的预留，拆到独立可选编排文件 `docker-compose.optional.yml`，默认启动路径不读取、不创建、不依赖它们；任何对外材料不得描述为「已投入使用」。
+结论：**暂不接入，原因：当前代码没有真实业务价值**。这两个组件仅作为后续接入缓存 / 消息队列时的预留，拆到独立可选编排文件 `docker-compose.optional.yml`，默认启动路径不读取、不创建、不依赖它们；pom 中的 `spring-boot-starter-data-redis` / `spring-boot-starter-amqp` 已移除，`application*.yml` 的连接段仅作占位保留；任何对外材料不得描述为「已投入使用」。
 
 手动拉起（仅在确有需要时，需显式叠加可选文件）：
 
@@ -112,8 +112,8 @@ docker compose -f docker-compose.full.yml up -d --build
 
 | 变量 | 默认值 | 说明 |
 |---|---|---|
-| `REDIS_HOST` / `REDIS_PORT` / `REDIS_PASSWORD` / `REDIS_DB` | `127.0.0.1:6379` / 空 / `0` | Redis 连接；当前无业务代码引用 |
-| `RABBITMQ_HOST` / `RABBITMQ_PORT` / `RABBITMQ_USER` / `RABBITMQ_VHOST` | `127.0.0.1:5672` / `aiops` / `/` | RabbitMQ 连接；当前无业务代码引用 |
+| `REDIS_HOST` / `REDIS_PORT` / `REDIS_PASSWORD` / `REDIS_DB` | `127.0.0.1:6379` / 空 / `0` | Redis 连接；可选预留变量，starter 已移除、无业务代码引用 |
+| `RABBITMQ_HOST` / `RABBITMQ_PORT` / `RABBITMQ_USER` / `RABBITMQ_VHOST` | `127.0.0.1:5672` / `aiops` / `/` | RabbitMQ 连接；可选预留变量，同上 |
 
 ### 3.4 Compose 调优变量（full compose）
 
@@ -138,6 +138,7 @@ docker compose -f docker-compose.full.yml up -d --build
 | 端点 | 方式 | 预期 |
 |---|---|---|
 | `GET http://127.0.0.1:8080/api/health` | 后端自定义探活 | HTTP 200，`data.status = UP` |
+| `GET http://127.0.0.1:8080/actuator/prometheus` | Micrometer Prometheus 指标抓取端点（匿名放行） | HTTP 200，Prometheus 文本格式；Actuator 仅暴露 health/info/prometheus |
 | `GET http://127.0.0.1:8081/` | 前端 Nginx | HTTP 200，页面含 `#app` |
 | `GET http://127.0.0.1:8081/api/health` | 经 Nginx 反代到后端 | HTTP 200，同后端响应 |
 
@@ -293,32 +294,41 @@ docker compose -f docker-compose.full.yml down -v
 
 ## 9. 验证边界（已验证 / 未验证）
 
-### 9.1 本机已验证（真实命令与输出，2026-12-22）
+### 9.1 2026-12-28 本机实测（当前态）
 
-| 检查项 | 命令 | 结果 |
+| 检查项 | 命令 | 结果 | 证据 |
+|---|---|---|---|
+| 后端单元 + 集成 | `mvn -B clean verify`（`aiops-server`，连接信息走 `IT_MYSQL_*` 环境变量） | **211 通过 / 0 失败 / 0 错误 / 0 跳过**（单元 183 + 集成 28：`DiagnosisReliabilityMySqlIT` 10 + `UpgradeAcceptanceMySqlIT` 18），BUILD SUCCESS | `evidence/backend-mvn-verify-2026-12-28.log` |
+| 后端覆盖率 | JaCoCo `check`（LINE ≥60% / BRANCH ≥45%） | 行 **74.5%**（3165/4247）、分支 **62.6%**（892/1426），门禁通过 | `aiops-server/target/site/jacoco/index.html` |
+| 前端测试 | `npm run test:run`（Vitest + jsdom） | **27 通过 / 0 失败**（8 个测试文件） | `evidence/frontend-vitest-2026-12-28.log` |
+| 前端类型检查 + 构建 | `vue-tsc --noEmit && vite build` | 类型检查通过，Vite 构建成功 | `evidence/frontend-build-2026-12-28.log` |
+| MCP 契约测试 | `pytest -q`（`aiops-mcp`） | **32 passed**，纯 mock，不调用后端与百炼 | `evidence/mcp-pytest-2026-12-28.log` |
+| full compose 配置语法 | `docker compose -f docker-compose.full.yml config --quiet` | 退出码 0 | 2026-12-22 快照（见 9.2） |
+| 中间件 compose 配置语法 | `docker compose -f docker-compose.yml config --quiet` | 退出码 0 | 2026-12-22 快照（见 9.2） |
+| 默认激活服务 | `docker compose -f docker-compose.yml config --services` | 仅 `qdrant` | 2026-12-22 快照（见 9.2） |
+| 可选编排服务 | `docker compose -f docker-compose.yml -f docker-compose.optional.yml config --services`（`.env` 已提供凭据） | `qdrant` / `rabbitmq` / `redis`；未加载可选文件时不出现 | 2026-12-22 快照（见 9.2） |
+| 泄密扫描 | `git grep -E 'sk-[A-Za-z0-9_-]{10,}'`（已跟踪文件） | 0 命中；真实 `.env` 未被 Git 跟踪 | 2026-12-22 快照（见 9.2） |
+
+### 9.2 历史快照（2026-12-22 开工基线，仅留档，不代表当前态）
+
+| 检查项 | 命令 | 结果（旧基线，已被 9.1 覆盖） |
 |---|---|---|
-| full compose 配置语法 | `docker compose -f docker-compose.full.yml config --quiet` | 退出码 0 |
-| 中间件 compose 配置语法 | `docker compose -f docker-compose.yml config --quiet` | 退出码 0 |
-| 默认激活服务 | `docker compose -f docker-compose.yml config --services` | 仅 `qdrant` |
-| 可选编排服务 | `docker compose -f docker-compose.yml -f docker-compose.optional.yml config --services`（`.env` 已提供凭据） | `qdrant` / `rabbitmq` / `redis`；未加载可选文件时不出现 |
-| 后端单元测试 | `mvn -B -ntp test`（`aiops-server`） | **Tests run: 178, Failures: 0, Errors: 0**，BUILD SUCCESS |
-| MCP 契约测试 | `pytest -q`（`aiops-mcp`） | **32 passed**，纯 mock，不调用后端与百炼 |
-| 运行中容器 | `docker ps` | `aiops-full-mysql` / `aiops-full-qdrant` / `aiops-full-backend` / `aiops-full-web` / `aiops-qdrant` / `aiops-rabbitmq` / `aiops-redis` 共 7 个，均 `healthy` |
-| 后端探活 | `GET http://127.0.0.1:8080/api/health` | HTTP 200，`status=UP` |
-| 前端入口 | `GET http://127.0.0.1:8081/` | HTTP 200 |
-| 泄密扫描 | `git grep -E 'sk-[A-Za-z0-9_-]{10,}'`（已跟踪文件） | 0 命中；真实 `.env` 未被 Git 跟踪 |
+| 后端单元测试（旧） | `mvn -B -ntp test`（`aiops-server`） | Tests run: 178，0 失败 / 0 错误；旧基线数字，当前态以 9.1 的 211 为准 |
+| 运行中容器 | `docker ps` | 7 个容器 healthy（含当时可选编排拉起的 redis / rabbitmq）；本轮未重跑 |
+| 后端探活 / 前端入口 | `GET http://127.0.0.1:8080/api/health`、`GET http://127.0.0.1:8081/` | HTTP 200，`status=UP`；2026-12-24 历史记录，本轮未重跑 |
 
-### 9.2 未验证（及原因）
+### 9.3 远端验证与未验证边界
 
 | 事项 | 状态 | 原因 / 责任方 |
 |---|---|---|
-| 远端 GitHub Actions 流水线 | **未验证** | 本机无 Actions runner；本轮禁止 `push`，workflow 未在远端实际触发。CI 配置经 YAML 解析与结构核对，但 green/red 结果待远端运行确认 |
+| 远端 GitHub Actions CI | **已验证**：代码 HEAD `a67e92a` 四 job 全部 success | https://github.com/hsgj379/aiops-assistant/actions/runs/52218089714 ；Compose Smoke / Docker GHCR 未在功能分支触发，不纳入本次 green 结论 |
 | 新代码镜像 rebuild + up | **未验证** | 镜像构建与容器拉起由总调度统一执行；本任务只做静态 `compose config` 校验，未 `up` / `down` |
-| 前端 `npm run build` 与 `npm test` | **当前工作区未通过** | `npm test`：2 失败 / 24 通过（8 个测试文件）；`npm run build`：测试文件与 `src/test/setup.ts` 存在 TS2339 / TS2322 / TS2352 类型报错。前端 Agent 修复中。CI 保留严格 `npm run build` 与 `npm test`，未放宽类型检查、未跳过用例 |
-| 后端集成测试（`*IT`）本机实跑 | **未在本机执行** | IT 拒绝开发库；本机未提供独立 MySQL 实例供 verify 使用，集成路径以 CI MySQL service 为准 |
-| 真实大模型链路 | **未在本轮复测** | 真实 Key 仅存于本地 `.env`，不入仓库；AI 接口 503 属未配置时的预期行为 |
+| 真实大模型链路 | **本轮未复测** | 真实 Key 仅存于本地 `.env`，不入仓库；AI 接口 503 属未配置时的预期行为 |
+| 端到端脚本 / 容器编排 | **沿用 2026-12-24 记录** | 32 条断言 0 失败、4 容器 healthy 为 2026-12-24 历史证据；本轮未重跑，详见 `testing.md` |
 
 ## 10. 变更记录（原问题 → 改动 → 验证命令与结果）
+
+> 下表为 2026-12-22 时点的变更记录，其中测试数字为当时命令的结果；当前态测试数字以 9.1（2026-12-28）为准。
 
 | # | 原问题 | 改动 | 验证命令与结果 |
 |---|---|---|---|
