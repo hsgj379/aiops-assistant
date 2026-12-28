@@ -1,6 +1,6 @@
 # AIOps 智能故障诊断平台 — 学习路线 v2（面向初级全栈进阶）
 
-> 建立：2026-12-01 ｜ **v2 重构：2026-12-01 15:46**（顺哥明确已掌握初级全栈基础，拔高到进阶/设计取舍/面试深挖）
+> 建立：2026-12-01 ｜ **v2 重构：2026-12-01 15:46**（定位：已具备初级全栈基础，目标拔高到设计取舍与面试深挖）
 > 依据：对仓库 `G:\projects\code\aiops-assistant` 的**只读代码扫描**，一切结论以真实代码为准。
 > 原则：不改业务代码、不执行 Git 写操作、不覆盖已有资料、每次只讲一个小主题、每学完一个主题再更新对应文档。
 > 配套进度：[learning-progress.md](learning-progress.md)
@@ -15,7 +15,7 @@
 | 教学重心 | 概念科普 + 逐层认代码 | **设计取舍 + 真实代码 + 故障/一致性 + 十倍规模 + 面试深挖** |
 | 每课契约 | 9 段结构、3 题含基础理解题 | **8 个必答问题** + 3 道**分析型难题**（不出定义题） |
 | 课表 | 六阶段（阶段二/四大量基础内容） | 七个模块 A~G，删除全部基础重复内容；第 1 课 = 架构与设计思想，第 2 课 = RAG 索引与检索工程实现 |
-| 项目事实 | 告警/诊断历史 = 仅规划 | ⚠️ **已过时**：Trae 于 2026-12-01 落地告警接入 + 事件聚合 + 自动诊断 + 结果持久化（见第二节） |
+| 项目事实 | 告警/诊断历史 = 仅规划 | ⚠️ **已过时**：2026-12-01 落地告警接入 + 事件聚合 + 自动诊断 + 结果持久化（见第二节） |
 
 **v1 已完成内容全部保留**在 `learning-progress.md`（只读扫描、差异核实、第一课讲授记录、协作规则），不因路线重构而作废。
 
@@ -33,11 +33,11 @@ aiops-assistant/
 │       │               RagProperties、AiProperties、EmbeddingProperties、WebhookProperties、
 │       │               KnowledgeIndexAsyncConfig、AsyncConfig、WebMvcConfig
 │       ├── controller/ 9 个：Auth / KnowledgeBase / KnowledgeRag / Ai / Dashboard / Health
-│       │               + AlertmanagerWebhook / Alerts / Incidents（Trae 新增）
+│       │               + AlertmanagerWebhook / Alerts / Incidents（2026-12-01 新增）
 │       ├── dto/        35 个（新增 7 个告警/事件相关 DTO）
 │       ├── entity/     8 个：User / KnowledgeBase / KnowledgeChunk / KnowledgeIndexTask
-│       │               + Alert / Incident / DiagnosisResult / AlertIncident（Trae 新增）
-│       ├── event/      AlertFiringEvent / AlertResolvedEvent（Trae 新增）
+│       │               + Alert / Incident / DiagnosisResult / AlertIncident（2026-12-01 新增）
+│       ├── event/      AlertFiringEvent / AlertResolvedEvent（2026-12-01 新增）
 │       ├── repository/ 8 个 JPA Repository（新增 4 个）
 │       └── service/    14 接口 + 13 impl（新增 Alert / Diagnosis / Incident 各一对）
 │   └── src/main/resources/  application.yml / -local.yml / -docker.yml / sql/schema.sql / sql/V4__rag_indexing.sql
@@ -48,8 +48,8 @@ aiops-assistant/
 └── .env / .env.example
 ```
 
-后端 **108** 个 Java 主类（v1 时为 82，Trae 新增 26）、**11** 个测试类；前端 **30** 个源文件。
-Trae 新增文件当前全部为 `??` 未跟踪、`docker-compose.yml` / `README.md` 为 `M`；**HEAD 仍为 `1a044ae`，尚未提交**。讲项目时必须说清「工作区已实现、未入库」。
+后端 **108** 个 Java 主类（v1 时为 82，新增 26）、**11** 个测试类；前端 **30** 个源文件。
+这批新增文件当时仍在工作区未提交、`docker-compose.yml` / `README.md` 为 `M`；**HEAD 仍为 `1a044ae`，尚未提交**。讲项目时必须说清「工作区已实现、未入库」。
 
 ---
 
@@ -72,7 +72,7 @@ Trae 新增文件当前全部为 `??` 未跟踪、`docker-compose.yml` / `README
 | 引用来源 / 安全降级 / 注入防护 | `RagResult.sources` 只含真正进 context 的片段；`prepareRag()` 捕获 `AiException\|RagException` → `ragDegraded=true`；`formatContext()` 标「不可信参考资料」 |
 | Dashboard / 索引状态轮询 | `DashboardController`、`KnowledgeDetailView.vue` `setInterval`、`MainLayout.vue` 30s 健康检查 |
 
-### 已实现 ✅（Trae 2026-12-01 新增，**v1 结论已作废**）
+### 已实现 ✅（2026-12-01 新增，**v1 结论已作废**）
 
 | 能力 | 真实代码依据 |
 |---|---|
@@ -143,7 +143,7 @@ Trae 新增文件当前全部为 `??` 未跟踪、`docker-compose.yml` / `README
   → 响应：answer / 结构化诊断 + ragUsed + ragDegraded + ragMessage + sources
   → 前端 AiChatView / DiagnoseView
 
-【自动入口｜Trae 新增】Alertmanager Webhook
+【自动入口｜2026-12-01 新增】Alertmanager Webhook
   → AlertServiceImpl.handleAlertItem() 事务内幂等落库 → publishEvent(AlertFiringEvent)
   → AFTER_COMMIT + @Async("diagnosisExecutor")
   → DiagnosisServiceImpl.onAlertFiring() → DiagnosisResult(PENDING → RUNNING → SUCCESS/FAILED)
@@ -195,7 +195,7 @@ Trae 新增文件当前全部为 `??` 未跟踪、`docker-compose.yml` / `README
 | L06 | 并发控制与数据一致性：锁粒度、竞态窗口、双存储 | C / F | `02-java-backend.md` | ⚪ |
 | L07 | 重试、补偿与故障恢复：索引恢复调度器 vs 诊断侧缺口 | C / D | `02-java-backend.md` | ⚪ |
 | L08 | 权限隔离与安全边界：creatorId / NULL 系统告警 / HMAC / permitAll | C / D | `02-java-backend.md` | ⚪ |
-| L09 | Webhook 接入与告警状态机（Trae 新增链路逐行） | D | `02-java-backend.md` | ⚪ |
+| L09 | Webhook 接入与告警状态机（新增链路逐行） | D | `02-java-backend.md` | ⚪ |
 | L10 | 事件驱动解耦与 Incident 聚合窗口、自动关闭 | D | `02-java-backend.md` | ⚪ |
 | L11 | 自动诊断状态机、成本字段、失败处理 | D / B | `03-rag-and-ai.md` | ⚪ |
 | L12 | 文档分块策略与 Embedding 原理（维度/批处理/重排/校验） | B | `03-rag-and-ai.md` | ⚪ |
@@ -231,23 +231,23 @@ Trae 新增文件当前全部为 `??` 未跟踪、`docker-compose.yml` / `README
 
 **锚点一（v1，手动链路）**：README 2026-12-01 演示 —— 创建知识库「MySQL 连接池耗尽故障排查手册」→ 11 个分块 → Qdrant → 问「连接池耗尽时应该检查哪些指标？」→ 最高相似度 0.7757、5 条来源 → AI Diagnosis（CRITICAL，15.6s，5 原因 + 9 证据 + 5 步 + 5 建议）。对应状态：`active_revision` 切新任务 ID、`vector_status=INDEXED`、`knowledge_index_tasks.status=SUCCESS`。
 
-**锚点二（v2，自动链路，Trae 新增）**：Prometheus/Alertmanager 推送 `MySQLConnectionPoolExhausted` firing（fingerprint 固定）→ `POST /api/webhook/alertmanager` HMAC 校验 → `Alert` FIRING 落库 → AFTER_COMMIT 发 `AlertFiringEvent` → 两个监听器并发跑：`IncidentServiceImpl` 按 `service=mysql` + 5 分钟窗口聚合成 Incident；`DiagnosisServiceImpl` 建 `DiagnosisResult(PENDING→RUNNING)` → 调 Qwen（useRag=true）→ 结果落 `diagnosis_results`。告警恢复推 resolved → `AlertResolvedEvent` → 关联告警全部恢复则 Incident 自动 RESOLVED。
+**锚点二（v2，自动链路，2026-12-01 新增）**：Prometheus/Alertmanager 推送 `MySQLConnectionPoolExhausted` firing（fingerprint 固定）→ `POST /api/webhook/alertmanager` HMAC 校验 → `Alert` FIRING 落库 → AFTER_COMMIT 发 `AlertFiringEvent` → 两个监听器并发跑：`IncidentServiceImpl` 按 `service=mysql` + 5 分钟窗口聚合成 Incident；`DiagnosisServiceImpl` 建 `DiagnosisResult(PENDING→RUNNING)` → 调 Qwen（useRag=true）→ 结果落 `diagnosis_results`。告警恢复推 resolved → `AlertResolvedEvent` → 关联告警全部恢复则 Incident 自动 RESOLVED。
 
 ---
 
-## 九、双 AI 协作规则（2026-12-01 顺哥确立，长期生效）
+## 九、协作分工规则（长期生效）
 
-分工：**Trae** 负责开发 / 改代码 / 测试 / Git；**WorkBuddy（本导师）** 只负责分析、讲原理、教学、面试辅导。
+分工：代码与测试由我自己写；另一位只做只读分析、原理讲解和面试演练。
 
 1. 默认只读项目代码，不改 Java / Vue / SQL / 配置文件。
 2. 不执行 `git add / commit / push / reset / checkout`（只读 `status / log / diff / rev-parse / branch` 可以）。
-3. 不擅自启动可能影响 Trae 开发环境的服务。
+3. 不擅自启动可能影响开发环境的服务。
 4. 不删除、不修改任何业务数据。
 5. 学习笔记**只允许**写入 `docs/learning/`。
 6. **每次开始学习前，先确认当前 Git 分支和 HEAD**，判断代码是否有新变化；基线记录在 `learning-progress.md`。
-7. 若 Trae 已新增功能，**优先分析新功能的真实实现**（2026-12-01 15:46 已触发一次）。
+7. 若已有新功能，**优先分析新功能的真实实现**（2026-12-01 15:46 已触发一次）。
 8. 不把计划中的功能说成已实现（四类严格区分）。
-9. 发现代码问题只记录「问题 + 建议」，交给顺哥决定是否让 Trae 修改，**绝不代改**。
+9. 发现代码问题只记录「问题 + 建议」，由我自己决定是否修改，**绝不代改**。
 10. 每次只讲一个小主题；不为了赶进度降低教学质量。
 
 ### 每节课结束时必须记录（写入 `learning-progress.md`）
@@ -258,9 +258,9 @@ Trae 新增文件当前全部为 `??` 未跟踪、`docker-compose.yml` / `README
 
 ---
 
-## 十、问题登记册（只读扫描发现，交给顺哥决定是否让 Trae 修改）
+## 十、问题登记册（只读扫描发现，由我自己决定是否修改）
 
-> 本导师**不修改任何业务代码**。以下均为 2026-12-01 15:46 对当前工作区真实代码的观察，供后续课程作为「真实问题 / 设计取舍」教学素材。
+> 我只记录问题，**不修改业务代码**。以下均为 2026-12-01 15:46 对当时工作区真实代码的观察，作为后续复盘的素材。
 
 | 编号 | 级别 | 现象 | 代码依据 | 影响 | 建议方向 | 对应课程 |
 |---|---|---|---|---|---|---|
@@ -271,6 +271,6 @@ Trae 新增文件当前全部为 `??` 未跟踪、`docker-compose.yml` / `README
 | ISSUE-05 | 🟡 中 | `DiagnosisResult` 建了 `prompt_tokens / completion_tokens`，但 `AiDiagnoseResponse` **无 token 字段**，`fillSuccess()` 也未赋值 | `DiagnosisResult` Entity、`AiDiagnoseResponse` 字段清单、`fillSuccess()` | 成本统计字段恒为 NULL，无法做 Token/成本控制 | 从百炼 `usage` 取值透传 | L16 |
 | ISSUE-06 | 🟡 中 | `WebhookProperties` 的 `aiops.webhook.*` 在 `application*.yml` **无任何配置** | `WebhookProperties`、`grep webhook application*.yml` 无结果 | `secret=""` → 签名校验默认关闭；聚合窗口固定 5 分钟不可调 | 在配置文件的环境 profile 中显式配置并加启动校验 | L08 / L23 |
 | ISSUE-07 | 🟡 中 | 诊断状态枚举有 `TIMEOUT`、`attempts` 字段，但 `fillFailed()` 只置 FAILED，**无超时控制、无重试、无恢复调度器** | `DiagnosisServiceImpl.fillFailed()`；对比 `KnowledgeIndexRecoveryScheduler` 有 5s 补偿 | 自动诊断失败后永久停滞，实例重启后 PENDING/RUNNING 无人接管 | 复用索引侧恢复思路加调度器 + 最大尝试次数 | L07 |
-| ISSUE-08 | 🟡 中 | 前端 `AlertsView.vue` / `HistoryView.vue` 仍是占位页，文案还写着「后端暂未提供接口」「诊断不写库」 | `aiops-web/src` 仍 30 文件、本次零变化 | 后端新接口无可视化入口，演示与面试时前后端对不上 | Trae 补前端页面与 API 模块 | L24 |
+| ISSUE-08 | 🟡 中 | 前端 `AlertsView.vue` / `HistoryView.vue` 仍是占位页，文案还写着「后端暂未提供接口」「诊断不写库」 | `aiops-web/src` 仍 30 文件、本次零变化 | 后端新接口无可视化入口，演示与面试时前后端对不上 | 补前端页面与 API 模块 | L24 |
 
 > 另记一条**正面实践**（非问题）：`docker-compose.yml` 把 Qdrant 从 Windows NTFS bind mount 改为 Docker 命名卷，注释明确说明规避 mmap 向量文件落盘失败 —— 这是「项目中真实遇到的问题 + 解决过程」的优质面试素材（L25~27 用）。

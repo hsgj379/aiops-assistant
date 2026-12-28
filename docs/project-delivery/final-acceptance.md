@@ -99,4 +99,4 @@ aiops-full-web      Up (healthy)   0.0.0.0:8081->80/tcp
 ## 七、递交与回退
 
 - 递交方式：按语义拆分为 CI 触发修复 `040c598`、后端依赖与 Prometheus `a67e92a`、交付文档与真实证据的后续 docs commit；只 push `feature/aiops-reliability-upgrade`，**未 push main、未 merge、未 rebase、未强推**。
-- 回退方式：仅针对本轮对应 commit 生成反向补丁，精确撤销 CI、后端或文档改动；**禁止 `git checkout` 整片回滚**，不得覆盖 `MarkdownChunkingServiceImpl.java`、`docs/upgrade/`、`docs/workbuddy-upgrade/`、`.env` 或用户既有数据。
+- 回退方式：仅针对本轮对应 commit 生成反向补丁，精确撤销 CI、后端或文档改动；**禁止 `git checkout` 整片回滚**，不得覆盖 `MarkdownChunkingServiceImpl.java`、`docs/upgrade/`、`.env` 或用户既有数据。

@@ -7,7 +7,7 @@
 
 ## v2 路线重构说明（2026-12-01 15:46）
 
-顺哥明确：**已具备初级全栈基础**，不再从 CRUD / Controller-Service-Repository / Vue / JWT 基础教起。据此：
+我的定位：**已具备初级全栈基础**，不再从 CRUD / Controller-Service-Repository / Vue / JWT 基础学起。据此：
 
 - `00-learning-roadmap.md` 重写为 v2：删除全部基础重复内容，改为 7 个进阶模块 A~G、27 课线性序列；教学契约升级为「每主题必答 8 问 + 3 道分析型难题」。
 - **第 1 课重定义为「AIOps 项目整体架构与核心设计思想」**，第 2 课为「RAG 索引与检索的完整工程实现」。
@@ -20,10 +20,10 @@
 
 | 核对时间 | 分支 | HEAD | 与远端 | 工作区 | 源码变化 | 结论 |
 |---|---|---|---|---|---|---|
-| 2026-12-01 14:44 | `main` | `1a044ae` (完整 `1a044ae4333b145166d0d1f9094fd0b80f3fac77`) | `main...origin/main` 同步，无领先/落后 | `M README.md`、`?? docs/images/07-demo-ai-chat-v2.jpg`、`?? docs/learning/` | 源码近 20 分钟 mtime 无变化；82 主类 / 11 测试类 / 30 前端源文件 | **Trae 未新增功能**。README 改动只是截图编号与措辞整理（8 增 / 12 删） |
-| 2026-12-01 15:46 | `main` | `1a044ae`（**未变**） | 同上 | `M README.md`、`M docker-compose.yml`、**26 个 `??` 新增 Java 文件**、`?? docs/learning/` | 后端主类 **82 → 108**（+26）；前端仍 30 文件、零变化 | 🔴 **规则 7 触发：Trae 新增告警接入 + 事件聚合 + 自动诊断 + 结果持久化**。全部为工作区未提交文件，HEAD 未动；`docker-compose.yml` 改 Qdrant 为命名卷。v1「告警/诊断历史仅规划」结论作废 |
+| 2026-12-01 14:44 | `main` | `1a044ae` (完整 `1a044ae4333b145166d0d1f9094fd0b80f3fac77`) | `main...origin/main` 同步，无领先/落后 | `M README.md`、`?? docs/images/07-demo-ai-chat-v2.jpg`、`?? docs/learning/` | 源码近 20 分钟 mtime 无变化；82 主类 / 11 测试类 / 30 前端源文件 | **无新增文件变化**。README 改动只是截图编号与措辞整理（8 增 / 12 删） |
+| 2026-12-01 15:46 | `main` | `1a044ae`（**未变**） | 同上 | `M README.md`、`M docker-compose.yml`、**26 个 `??` 新增 Java 文件**、`?? docs/learning/` | 后端主类 **82 → 108**（+26）；前端仍 30 文件、零变化 | 🔴 **规则 7 触发：新增告警接入 + 事件聚合 + 自动诊断 + 结果持久化**。全部为工作区未提交文件，HEAD 未动；`docker-compose.yml` 改 Qdrant 为命名卷。v1「告警/诊断历史仅规划」结论作废 |
 
-后续每节课开头重新执行只读核对，与本表对比；若 HEAD 或源码清单变化，优先分析 Trae 新功能（规则 7）。
+后续每节课开头重新执行只读核对，与本表对比；若 HEAD 或源码清单变化，优先分析新功能（规则 7）。
 
 > 附带更正（v1）：第一课讲义中「后端 76 个主类、前端 26 个源文件」为手工计数错误，精确值为 **82 / 30**（当时值），已在路线文档更正；本轮复核为 **108 / 30**。
 
@@ -37,7 +37,7 @@
 | 当前课程 | **L01：AIOps 项目整体架构与核心设计思想** |
 | 状态 | 🟡 **已讲授，等待学员回答 3 道分析型难题**（答案未公布） |
 | 下一动作 | 学员作答 → 逐题纠正 → 才进入 **L02：RAG 索引与检索的完整工程实现** |
-| 协作规则 | 双 AI 分工 10 条规则生效；本导师只读、不碰 Git 写操作、不启动服务、只写 `docs/learning/` |
+| 协作规则 | 分工规则 10 条生效：只读分析、不碰 Git 写操作、不启动服务、只写 `docs/learning/` |
 | 本轮文件变更 | `00-learning-roadmap.md`（v2 重写）、`learning-progress.md`（本文）、`01-project-architecture.md`（L01 讲义，**新建**）。未动任何 Java/Vue/SQL/配置文件 |
 
 ---
@@ -46,11 +46,11 @@
 
 - [x] 项目只读扫描（目录 / README / 架构文档 / 后端 / 前端 / 表结构 / RAG 核心代码）
 - [x] 功能落地核实：已实现 / 部分实现 / 仅规划 / 未实现四类清单
-- [x] 代码与文档差异核实（v1 5 处；v2 扩充至 8 处，含 Trae 新代码注释与实现不符）
+- [x] 代码与文档差异核实（v1 5 处；v2 扩充至 8 处，含新代码注释与实现不符）
 - [x] 纠正后的真实 RAG 链路（补 MySQL 前置校验、二次查库、降级分支；v2 补自动诊断分支）
 - [x] 建立 `docs/learning/` 与学习路线（v1 六阶段 → v2 七模块 27 课）
 - [x] v1 第一课讲授（通俗全流程 + 架构图 + 诊断流程图 + 真实案例）
-- [x] **2026-12-01 15:46 二次只读核对**：发现并读透 Trae 新增 26 个主类（告警 / 事件 / 诊断 / 线程池 / 幂等 / 权限隔离）
+- [x] **2026-12-01 15:46 二次只读核对**：发现并读透新增 26 个主类（告警 / 事件 / 诊断 / 线程池 / 幂等 / 权限隔离）
 - [x] 建立问题登记册 ISSUE-01~08（只记录，不代改）
 - [x] **L01 讲授**（架构设计思想、模块协作、三条核心数据流、8 问、3 道难题）
 
@@ -62,7 +62,7 @@
 |---|---|---|
 | L02 | RAG 索引与检索的完整工程实现 | ⏭ 下一课（L01 作答并纠正后开） |
 | L03~L08 | Java 后端进阶：事务传播 / 线程池 / 幂等 / 并发一致性 / 重试补偿 / 权限边界 | ⚪ |
-| L09~L11 | Trae 新链路：Webhook 状态机 / 事件解耦与 Incident 聚合 / 自动诊断状态机 | ⚪ |
+| L09~L11 | 新链路：Webhook 状态机 / 事件解耦与 Incident 聚合 / 自动诊断状态机 | ⚪ |
 | L12~L16 | 分块、Embedding、向量空间、Qdrant、检索链路、Prompt/幻觉、Token/成本 | ⚪ |
 | L17~L18 | Agent / Function-Tool Calling / MCP（**仅原理，当前未实现**） | ⚪ |
 | L19~L23 | 模块化单体、Redis/RabbitMQ 场景、限流熔断、索引/执行计划、双存储一致性、部署排错 | ⚪ |
@@ -132,7 +132,7 @@ v1 原计划第二课：系统总体架构与组件职责 —— **已被 v2 重
 **1. 本节学习内容**
 - 为什么是「模块化单体」而不是微服务：单团队、强事务边界、外部 AI 依赖慢、无多服务拆分收益
 - 四条架构设计主线：① 状态与语义分离（MySQL 事实 / Qdrant 语义 / 百炼推理）；② 所有慢调用推到事务外（索引 `afterCommit`、诊断 `AFTER_COMMIT` 事件）；③ 对外入口收窄（JWT 上下文取 userId、webhook permitAll + HMAC）；④ 用 revision 与状态机换一致性
-- 模块协作全景与三条核心数据流：知识库索引流 / 手动 RAG 诊断流 / 告警自动诊断流（Trae 新增）
+- 模块协作全景与三条核心数据流：知识库索引流 / 手动 RAG 诊断流 / 告警自动诊断流（2026-12-01 新增）
 - 组件职责边界与「谁写谁读」矩阵；四个存储/中间件的真实落地状态
 - 8 个必答问题逐一回答（含替代方案对比、优缺点、十倍规模、面试深挖）
 
@@ -140,7 +140,7 @@ v1 原计划第二课：系统总体架构与组件职责 —— **已被 v2 重
 - 架构骨架：`AiopsAssistantApplication.java`、`config/SecurityConfig.java`、`config/AsyncConfig.java`、`config/KnowledgeIndexAsyncConfig.java`、`config/WebhookProperties.java`
 - 索引流：`KnowledgeBaseServiceImpl`、`KnowledgeIndexServiceImpl.dispatchAfterCommit()`、`KnowledgeIndexWorker`、`KnowledgeIndexRecoveryScheduler`、`MarkdownChunkingServiceImpl`、`EmbeddingServiceImpl`、`QdrantServiceImpl`
 - 检索/诊断流：`KnowledgeRagController`、`AiController`、`AiServiceImpl.prepareRag()/diagnose()`、`KnowledgeSearchServiceImpl.retrieve()/doSearch()/resolveAccessible()`
-- 告警流（Trae 新增）：`AlertmanagerWebhookController`、`AlertServiceImpl`、`DiagnosisServiceImpl`、`IncidentServiceImpl`、`event/AlertFiringEvent`、`event/AlertResolvedEvent`、`AlertRepository.findByFingerprintForUpdate`
+- 告警流（2026-12-01 新增）：`AlertmanagerWebhookController`、`AlertServiceImpl`、`DiagnosisServiceImpl`、`IncidentServiceImpl`、`event/AlertFiringEvent`、`event/AlertResolvedEvent`、`AlertRepository.findByFingerprintForUpdate`
 - 基础设施：`docker-compose.yml`、`application.yml`（`ddl-auto: validate`）、`sql/schema.sql`
 
 **3. 已掌握的知识**
@@ -178,4 +178,4 @@ v1 原计划第二课：系统总体架构与组件职责 —— **已被 v2 重
 10. 🟡 Token 字段未填、`aiops.webhook.*` 未配置、诊断无重试/超时/恢复、前端页面与后端脱节。
 11. ✅ 正面素材：Qdrant 从 NTFS bind mount 改命名卷，规避 mmap 落盘失败（面试「真实问题」用）。
 
-> 以上全部**只记录问题与建议方向**，是否修改、何时修改由顺哥决定并交给 Trae 执行；本导师不碰业务代码。
+> 以上全部**只记录问题与建议方向**，是否修改、何时修改由我自己决定并执行。

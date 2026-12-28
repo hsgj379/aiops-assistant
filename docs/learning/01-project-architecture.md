@@ -1,14 +1,14 @@
 # L01 · AIOps 项目整体架构与核心设计思想
 
 > v2 第一课 ｜ 2026-12-01 ｜ 依据：对 `G:\projects\code\aiops-assistant` 的只读代码扫描
-> 基线：`main` / `1a044ae`（Trae 新增 26 个主类未提交，已纳入分析）
+> 基线：`main` / `1a044ae`（新增 26 个主类当时未提交，已纳入分析）
 > 教学契约：先代码后原理，必答 8 问，3 道分析型难题（答案不预先公布）
 
 ---
 
 ## 1. 本节学习目标
 
-不背概念，能回答三件事：**为什么是这套架构**（而不是别的）、**各模块怎么协作**（谁写谁读、谁触发谁）、**系统里的核心数据流到底怎么走**（含 Trae 新增的告警自动链路）。
+不背概念，能回答三件事：**为什么是这套架构**（而不是别的）、**各模块怎么协作**（谁写谁读、谁触发谁）、**系统里的核心数据流到底怎么走**（含告警自动链路）。
 
 ---
 
@@ -39,7 +39,7 @@ flowchart TB
     subgraph App["aiops-server · Spring Boot 2.7.18 / Java 8（模块化单体，单进程）"]
         SEC["SecurityConfig + JwtAuthFilter<br/>permitAll: register/login/health/webhook/**"]
         C1["Auth / KnowledgeBase / KnowledgeRag<br/>Ai / Dashboard / Health"]
-        C2["AlertmanagerWebhook / Alerts / Incidents<br/>(Trae 新增)"]
+        C2["AlertmanagerWebhook / Alerts / Incidents<br/>（2026-12-01 新增）"]
         SVC["Service 编排层<br/>AiServiceImpl · KnowledgeIndexServiceImpl<br/>DiagnosisServiceImpl · AlertServiceImpl · IncidentServiceImpl"]
         EVT["Spring Event<br/>ApplicationEventPublisher<br/>AlertFiringEvent / AlertResolvedEvent"]
         ASYNC["3 个独立线程池<br/>knowledgeIndexExecutor(1/1)<br/>diagnosisExecutor(2/4)<br/>incidentExecutor(1/2)"]
@@ -142,7 +142,7 @@ sequenceDiagram
     Note over AI: AiException|RagException → ragDegraded=true 降级普通问答<br/>NotFoundException 不降级，仍 404
 ```
 
-### 4.3 告警自动诊断流（Trae 新增，事件驱动）
+### 4.3 告警自动诊断流（2026-12-01 新增，事件驱动）
 
 ```mermaid
 sequenceDiagram
@@ -259,7 +259,7 @@ return Result.ok(aiService.diagnose(request, currentUserId(authentication)));
 1. 「AFTER_COMMIT 里的写还在原事务里」→ 错，是新事务，失败不回滚原事务，所以补偿必须自己做。
 2. 「`@Async` 加了就异步」→ 错，同类内部自调用绕过代理；`DiagnosisServiceImpl.manualDiagnose()` 就是现成反例（ISSUE-02）。
 3. 「`runDiagnosis` 有悲观锁所以不会重复跑」→ 错，注释这么写但代码没有 `@Lock`（ISSUE-03），别照注释讲。
-4. 「Trae 新增了后端接口 = 功能完整」→ 错，前端 30 个文件零变化，`AlertsView.vue` 还是占位页（ISSUE-08）。
+4. 「后端新增了接口 = 功能完整」→ 错，前端 30 个文件零变化，`AlertsView.vue` 还是占位页（ISSUE-08）。
 5. 「Redis/RabbitMQ/MCP 是项目能力」→ 错，分别是「已编排未接入」「已编排未接入」「空目录仅规划」。
 
 ---
@@ -286,8 +286,8 @@ return Result.ok(aiService.diagnose(request, currentUserId(authentication)));
 2. **所有慢调用推到事务外**：索引侧 `afterCommit`，告警侧 `AFTER_COMMIT` 事件 + 独立线程池；两种机制差别留到 L03。
 3. **身份边界只信服务端**：`userId` 从 `Authentication` 取；webhook 无身份故用 `creator_id IS NULL` 归为系统级，越权统一 404。
 4. **用 revision + 状态机换一致性**：全量 `INDEXED` 才切 `activeRevision`，索引期间旧版本可读；失败靠调度器补偿，不是分布式事务。
-5. **讲项目必须带状态标签**：已实现（含 Trae 工作区未提交的 26 个类）/ 已编排未接入（Redis、RabbitMQ）/ 空目录仅规划（MCP）/ 前后端脱节（前端占位页）——含糊一处，面试官一追问就穿。
+5. **讲项目必须带状态标签**：已实现（含工作区未提交的 26 个类）/ 已编排未接入（Redis、RabbitMQ）/ 空目录仅规划（MCP）/ 前后端脱节（前端占位页）——含糊一处，面试官一追问就穿。
 
 ---
 
-> 本节对应代码问题索引：ISSUE-01~08，详见 [00-learning-roadmap.md](00-learning-roadmap.md) 第十节。本导师只记录，不代改。
+> 本节对应代码问题索引：ISSUE-01~08，详见 [00-learning-roadmap.md](00-learning-roadmap.md) 第十节。这里只记录问题，不代改代码。

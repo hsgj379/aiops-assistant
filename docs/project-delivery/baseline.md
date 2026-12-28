@@ -22,7 +22,7 @@
 | 文件 | 保护方式 |
 |---|---|
 | `aiops-server/src/main/java/com/aiops/assistant/service/impl/MarkdownChunkingServiceImpl.java` | 用户本人未提交改动（与 HEAD 的 diff 仅删 1 个空行，SHA256 前 16 位 `3D8663BA4CB152A5`）。本轮**不修改、不覆盖、不纳入任何递交**；该文件的分块缺陷列为已知限制而非本轮必修项。 |
-| `docs/workbuddy-upgrade/*.md`（5 个未跟踪文件） | 上一轮用户侧审计产物，原样保留，本轮新交付统一放 `docs/project-delivery/`。 |
+| `docs/upgrade/*.md`（本地未跟踪） | 只作为本地过程记录，不进仓库；仓库内交付文档统一放 `docs/project-delivery/`。 |
 
 ## 二、技术栈（实测）
 
